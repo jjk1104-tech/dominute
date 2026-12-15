@@ -1,5 +1,6 @@
 // 앱 시작점: 폰트 불러오기 → 화면 고르기 (웹에서는 폰 모양 틀 안에 보여줘요)
 import React from 'react';
+import { FrameSize } from './src/lib/screen';
 import { ActivityIndicator, Platform, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -58,13 +59,18 @@ function Shell() {
 }
 
 // 웹(발표용): 넓은 화면에서는 393×852 폰 틀 안에 앱을 보여줘요
+const PHONE_W = 393, PHONE_H = 852, BEZEL = 10;
 function PhoneFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
-  const h = Math.min(852, height - 40); const w = Math.round((h * 393) / 852);
+  // 안쪽 화면은 항상 아이폰 크기(393×852) 그대로 두고, 창이 작으면 틀 전체를 같은 비율로 줄여요
+  const outerW = PHONE_W + BEZEL * 2, outerH = PHONE_H + BEZEL * 2;
+  const scale = Math.min(1, (height - 32) / outerH, (width - 32) / outerW);
   return (
-    <View style={{ flex: 1, backgroundColor: '#E9E8E4', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: w, height: h, borderRadius: 44, overflow: 'hidden', borderWidth: 10, borderColor: '#111', backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 40 }}>{children}</View>
+    <View style={{ flex: 1, backgroundColor: '#E9E8E4', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ width: outerW, height: outerH, transform: [{ scale }], borderRadius: 54, overflow: 'hidden', borderWidth: BEZEL, borderColor: '#111', backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 40 }}>
+        <FrameSize.Provider value={{ width: PHONE_W, height: PHONE_H }}>{children}</FrameSize.Provider>
+      </View>
     </View>
   );
 }

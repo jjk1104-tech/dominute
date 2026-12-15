@@ -1,6 +1,7 @@
 // A 시작: 스플래시(도미노 연쇄 → 로고 → 메인) · 온보딩 3장
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useScreenSize } from '../lib/screen';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { DominoArt, DominoType } from '../components/Domino';
@@ -73,13 +74,20 @@ export function SplashScreen() {
 
 // ───────── 온보딩 ─────────
 function MediaView({ media, bg }: { media: Media; bg: string }) {
-  const { width } = useWindowDimensions(); const size = Math.min(width, 430);
+  const { width } = useScreenSize(); const size = Math.min(width, 430);
   if (media.type === 'video') return <OnceVideo source={media.source} size={size} bg={bg} />;
   return <Image source={media.source} style={{ width: size, height: size }} resizeMode="contain" />;
 }
 function OnceVideo({ source, size, bg }: { source: number; size: number; bg: string }) {
   // 로딩 화면이 아니므로 한 번만 재생하고 마지막 장면에서 멈춰요
-  const player = useVideoPlayer(source, p => { p.loop = false; p.muted = true; p.play(); });
+  const player = useVideoPlayer(source, p => { p.loop = false; p.muted = true; });
+  useEffect(() => {
+    // 영상이 준비되면 그때 재생해요 (웹은 준비 전에 play를 부르면 멈춰 있어요)
+    const tryPlay = () => { try { player.play(); } catch {} };
+    const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') tryPlay(); });
+    tryPlay();
+    return () => sub.remove();
+  }, [player]);
   return <VideoView player={player} style={{ width: size, height: size * 0.5625, backgroundColor: bg }} contentFit="cover" nativeControls={false} />;
 }
 

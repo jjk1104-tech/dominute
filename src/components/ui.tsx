@@ -1,6 +1,6 @@
 // 공통 부품: 화면 틀, 헤더, 카드, 버튼, 칩, 토글, 슬라이더, 시트, 토스트
 import React, { useRef, useState } from 'react';
-import { Animated, LayoutChangeEvent, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Animated, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fonts, radius, SCREEN_PAD, shadow, type } from '../theme';
 import { Chevron, Mark } from './icons';
@@ -134,6 +134,16 @@ export function Stepper({ value, onChange, min = 0, max = 24, step = 0.5, unit =
 }
 
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  if (Platform.OS === 'web') {
+    // 웹 데모에서는 Modal이 브라우저 전체를 덮어서, 폰 틀 안에서만 뜨도록 겹쳐 그려요
+    if (!visible) return null;
+    return (
+      <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
+        <Pressable style={{ flex: 1, backgroundColor: colors.dim }} onPress={onClose} />
+        <View style={st.sheet}><View style={st.handle} />{children}</View>
+      </View>
+    );
+  }
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: colors.dim }} onPress={onClose} />

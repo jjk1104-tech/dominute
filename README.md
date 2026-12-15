@@ -34,3 +34,9 @@ npx expo start        # 휴대폰 Expo Go로 QR 찍기 / w 키 = 웹
 
 ## 모션 규칙
 로딩 화면(시간표 스캔, 도미노 세우는 중)만 반복하고, 나머지 모션은 한 번만 재생해요.
+
+## GitHub Pages (발표용 웹 데모)
+- `docs/` 폴더 = 이미 빌드된 웹 데모. 저장소 이름은 **dominute** 로 맞춰야 해요 (app.json `experiments.baseUrl` = `/dominute`).
+- 저장소 Settings → Pages → Branch `main` / 폴더 `/docs` → Save.
+- 주소: `https://<아이디>.github.io/dominute/?demo`
+- 코드 고친 뒤 데모 다시 만들기: `npx expo export --platform web` → `dist` 를 `docs` 로 바꾸고, `_expo` 폴더 이름을 `expo` 로 바꾼 뒤 파일 안의 `/dominute/_expo/` 도 `/dominute/expo/` 로 바꾸기 (Claude에게 맡겨도 돼요).

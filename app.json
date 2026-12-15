@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "dominute",
+    "name": "Do.minute plan",
     "slug": "dominute",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,6 +24,9 @@
     "plugins": [
       "expo-font",
       "expo-video"
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/dominute"
+    }
   }
 }
