@@ -1,6 +1,6 @@
 // F 일정 상세 · 완료 기록
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Divider, Pill, Row, Screen, Sheet, Slider, TextLink, TopBar } from '../components/ui';
 import { MintClover, SH, TightStar4 } from '../components/fig';
 import { DangerStar, TightStar } from '../components/icons';
@@ -9,6 +9,23 @@ import { colors, fonts, shadow, type } from '../theme';
 import { useApp } from '../state/AppState';
 import { fmtH, paceFor, toHours } from '../lib/chain';
 import { dateOf, dotDate, timeOf, wdKo } from '../lib/time';
+
+// 상세 아이콘 굴러가기 B (229:1947 → 329:255 → 298:4660)
+function RollIcons() {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(p, { toValue: 2, duration: 900, delay: 500, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start(); }, []);
+  const sx = p.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 9, 33] });
+  const sr = p.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '42deg', '150deg'] });
+  const cx = p.interpolate({ inputRange: [0, 1, 1.4, 2], outputRange: [0, 0, 6, 37] });
+  const cr = p.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '0deg', '-85deg'] });
+  return (
+    <View style={{ width: 130, height: 25 }}>
+      <View style={{ position: 'absolute', left: 0 }}><MintClover size={25} /></View>
+      <Animated.View style={{ position: 'absolute', left: 28, transform: [{ translateX: sx }, { rotate: sr }] }}><TightStar4 size={24} /></Animated.View>
+      <Animated.View style={{ position: 'absolute', left: 62, top: 1, width: 23, height: 23, borderRadius: 11.5, backgroundColor: colors.magenta, transform: [{ translateX: cx }, { rotate: cr }] }} />
+    </View>
+  );
+}
 
 export function DetailScreen({ id }: { id: string }) {
   const { events, statuses, navigate, back, deleteEvent, showToast, updateEvent } = useApp();
@@ -41,7 +58,7 @@ export function DetailScreen({ id }: { id: string }) {
       {later.length ? <View style={{ marginTop: 117 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: '#111', marginRight: 13 }}>이 일정이 밀리면 영향을 받아요</Text>
-          <MintClover size={25} /><View style={{ marginLeft: 3 }}><TightStar4 size={24} /></View><View style={{ width: 23, height: 23, borderRadius: 11.5, backgroundColor: colors.magenta, marginLeft: 9 }} />
+          <RollIcons />
         </View>
         {later.map(l => (
           <Pressable key={l.task.id} onPress={() => navigate({ name: 'detail', id: l.task.id })} style={st.linked}>
@@ -61,6 +78,27 @@ export function DetailScreen({ id }: { id: string }) {
   );
 }
 
+// 완료 기록 도미노 (R-16 · 흔들림 1~6 키프레임: 2번째는 흔들리고 4번째는 통 튀어요 — 한 번만)
+function DoneDominoes() {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(p, { toValue: 5, duration: 1100, delay: 300, easing: Easing.linear, useNativeDriver: false }).start(); }, []);
+  const K = [0, 1, 2, 3, 4, 5];
+  const d2x = p.interpolate({ inputRange: K, outputRange: [161, 167, 158, 157, 155, 156].map(v => v - 157) });
+  const d2r = p.interpolate({ inputRange: K, outputRange: [15, 15, 30, 12, 15, 15].map(v => `${-v}deg`) });
+  const d4y = p.interpolate({ inputRange: K, outputRange: [315, 289, 315, 305, 315, 315].map(v => v - 315) });
+  const d3x = p.interpolate({ inputRange: K, outputRange: [230, 234, 229, 230, 230, 230].map(v => v - 230) });
+  // 피그마 가운데 좌표 (프레임 기준) → 화면 안쪽 좌표 (왼쪽 여백 28)
+  const at = (cx: number, cy: number, w: number, h: number) => ({ position: 'absolute' as const, left: cx - 28 - w / 2, top: cy - 245 - h / 2, width: w, height: h });
+  return (
+    <View style={{ height: 150, marginTop: 22 }}>
+      <View style={[at(82, 318, 56, 106), { transform: [{ rotate: '-90deg' }] }]}><DominoArt type="star" width={56} id="dn0" /></View>
+      <Animated.View style={[at(157, 317, 56, 106), { transform: [{ translateX: d2x }, { rotate: d2r }] }]}><DominoArt type="face" width={56} id="dn1" /></Animated.View>
+      <Animated.View style={[at(230, 316, 56, 106), { transform: [{ translateX: d3x }] }]}><DominoArt type="penguin" width={56} id="dn2" /></Animated.View>
+      <Animated.View style={[at(302, 315, 56, 106), { transform: [{ translateY: d4y }, { rotate: '15deg' }] }]}><DominoArt type="clover" width={56} id="dn3" /></Animated.View>
+    </View>
+  );
+}
+
 export function DoneScreen({ id }: { id: string }) {
   const { events, pace, completeTask, reset, showToast } = useApp();
   const ev = events.find(e => e.id === id);
@@ -77,7 +115,7 @@ export function DoneScreen({ id }: { id: string }) {
     <Screen scroll footer={<Button label="저장" onPress={() => save()} />}>
       <TopBar />
       <Text style={{ fontFamily: fonts.title, fontSize: 35, lineHeight: 47, color: '#111', marginTop: 20 }}>{ev.title}{'\n'}완료했어요</Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 2, marginTop: 22 }}>{types.map((d, i) => <DominoArt key={d} type={d} width={56} id={`dn${i}`} />)}</View>
+      <DoneDominoes />
       <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: '#111', textAlign: 'center', marginTop: 34 }}>예상보다 오래 걸렸나요?</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 40, marginBottom: 36 }}>
         {([['no', '아니요'], ['little', '조금'], ['lot', '많이']] as const).map(([k, l]) => <Pressable key={k} onPress={() => pick(k)} style={[st.big, how === k ? ({ backgroundColor: '#111', borderColor: 'rgba(168,255,246,0.1)', boxShadow: SH.chipOn } as any) : ({ boxShadow: SH.chip } as any)]}><Text style={{ fontFamily: fonts.medium, fontSize: 16, color: how === k ? colors.mint : '#111' }}>{l}</Text></Pressable>)}

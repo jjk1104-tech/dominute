@@ -223,7 +223,7 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
                   <View style={{ position: 'absolute', left: 6, top: 4, width: 25, height: 25, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: F.interM, fontSize: 12, color: numColor }}>{d}</Text>
                   </View>
-                  {parts.length ? <View style={{ position: 'absolute', left: 8, top: 46 }}><KindBar parts={parts} /></View> : null}
+                  {parts.length ? <View style={{ position: 'absolute', left: 8, top: 48.5, width: 22, overflow: 'hidden' }}><KindBar parts={parts} /></View> : null}
                 </Pressable>
               );
             })}

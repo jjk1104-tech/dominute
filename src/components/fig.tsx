@@ -93,8 +93,9 @@ export function GlowDot({ style }: { style?: ViewStyle }) {
 export function KindBar({ parts }: { parts: string[] }) {
   if (!parts.length) return null;
   // 그날 일정 개수만큼 막대 조각 (첫 조각 15, 나머지 7 — 피그마 Line 1/4 길이)
+  // 칸(38) 안에 들어가도록 전체 길이 최대 22 (피그마: 1개 15 · 2개 15+7 · 3개 이상은 22를 나눠요)
   const ps = parts.slice(0, 4);
-  const segW = ps.length === 1 ? [15] : [15, 7, 7, 7];
+  const segW = ps.length === 1 ? [15] : ps.length === 2 ? [15, 7] : ps.map(() => 22 / ps.length);
   let x = 0;
   const w = ps.reduce((s, _, i) => s + (segW[i] ?? 7), 0);
   return (

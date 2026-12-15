@@ -23,7 +23,7 @@ export interface AltOption { id: string; title: string; desc: string; gain: numb
 export interface Pending { event: ScheduleEvent; preview: Preview; alt: Alternative; options: AltOption[] }
 export interface AppliedInfo { option: AltOption; task: ScheduleEvent; added: ScheduleEvent; before: number; after: number; needed: number; prev: { events: ScheduleEvent[]; settings: Settings } }
 export interface Toast { message: string; action?: { label: string; onPress: () => void } }
-export interface ParsedClass { title: string; days: number[]; from: string; to: string; place?: string }
+export interface ParsedClass { title: string; days: number[]; from: string; to: string; place?: string; repeat?: 'weekly' | 'biweekly' | 'weeks'; weeks?: number[] }
 
 interface Saved { events: ScheduleEvent[]; settings: Settings; goals: Goal[]; pace: PaceRecord[]; chains: ChainRecord[]; onboarded: boolean }
 const KEY = 'dominute/v1';
@@ -199,6 +199,9 @@ function useAppValue() {
     const add: ScheduleEvent[] = [];
     const monday = addDays(today, -((new Date(toHours(today + 'T00:00') * 3_600_000).getUTCDay() + 6) % 7));
     for (let w = 0; w < 16; w++) for (const c of list) for (const d of c.days) {
+      // 반복: 매주 / 격주 / 특정 주만 (피그마 T-06a·b)
+      if (c.repeat === 'biweekly' && w % 2) continue;
+      if (c.repeat === 'weeks' && c.weeks && !c.weeks.includes(w + 1)) continue;
       const date = addDays(monday, w * 7 + (d + 6) % 7);
       add.push({ id: newId(), title: c.title, kind: 'class', importance: 'must', place: c.place, start: `${date}T${c.from}`, end: `${date}T${c.to}` });
     }

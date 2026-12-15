@@ -51,11 +51,13 @@ const KIND_ART: Record<string, DominoType> = { appointment: 'clover', class: 'pe
 const POSES = [{ x: 22, rot: 0 }, { x: 98, rot: -10 }, { x: 106, rot: 90 }, { x: 264, rot: 0 }];
 function ChainDomino({ type, i, final }: { type: DominoType; i: number; final: number }) {
   const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: i === 2 ? 520 : 380, delay: 350 + i * 260, easing: i === 2 ? Easing.bezier(0.5, 0, 0.75, 1.2) : Easing.out(Easing.back(2)), useNativeDriver: false }).start(); }, []);
-  const rot = v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${final}deg`] });
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: i === 1 ? 900 : i === 2 ? 520 : i === 3 ? 600 : 380, delay: 350 + i * 260, easing: i === 2 ? Easing.bezier(0.5, 0, 0.75, 1.2) : i === 1 || i === 3 ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: false }).start(); }, []);
+  // 피그마 '도미노 0~5': 2번째 블록이 12°→17°→26°→27°까지 기울다가 제자리(10°)로 · 4번째는 '통통 착지'
+  const rot = i === 1 ? v.interpolate({ inputRange: [0, 0.25, 0.45, 0.7, 0.85, 1], outputRange: ['0deg', '12deg', '17deg', '26deg', '27deg', '10deg'] }) : v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${final}deg`] });
+  const drop = i === 3 ? v.interpolate({ inputRange: [0, 0.6, 0.8, 1], outputRange: [-70, 0, -12, 0] }) : 0;
   const lying = final === 90;
   return (
-    <Animated.View style={{ position: 'absolute', left: POSES[i].x, bottom: 0, width: 53, height: 99, transformOrigin: lying ? '100% 100%' : '50% 100%', transform: [{ rotate: rot }] } as any}>
+    <Animated.View style={{ position: 'absolute', left: POSES[i].x, bottom: 0, width: 53, height: 99, transformOrigin: lying ? '100% 100%' : '50% 100%', transform: [{ translateY: drop as any }, { rotate: rot }] } as any}>
       <DominoArt type={type} width={53} id={`wc${i}`} />
     </Animated.View>
   );
