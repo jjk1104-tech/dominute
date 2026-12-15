@@ -1,5 +1,6 @@
 // 앱 시작점: 폰트 불러오기 → 화면 고르기 (웹에서는 폰 모양 틀 안에 보여줘요)
 import React from 'react';
+import { Inter_300Light, Inter_400Regular, Inter_500Medium } from '@expo-google-fonts/inter';
 import { FrameSize } from './src/lib/screen';
 import { ActivityIndicator, Platform, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +11,7 @@ import { AppProvider, useApp } from './src/state/AppState';
 import { ToastHost } from './src/components/ui';
 import { OnboardingScreen, SplashScreen } from './src/screens/Start';
 import { TimetableDoneScreen, TimetableImportScreen, TimetablePasteScreen, TimetableResultScreen, TimetableScanScreen } from './src/screens/Timetable';
-import { CalendarScreen, DayScreen } from './src/screens/Calendar';
+import { CalendarScreen, DayScreen, TodayScreen } from './src/screens/Calendar';
 import { AddEventScreen } from './src/screens/AddEvent';
 import { AdjustScreen, AlternativesScreen, AppliedScreen, CheckingScreen, ReasonScreen, WarningScreen } from './src/screens/Chain';
 import { DetailScreen, DoneScreen } from './src/screens/Event';
@@ -28,7 +29,7 @@ function Router() {
     case 'ttResult': return <TimetableResultScreen />;
     case 'ttDone': return <TimetableDoneScreen />;
     case 'calendar': return <CalendarScreen />;
-    case 'today': return <CalendarScreen />;
+    case 'today': return <TodayScreen />;
     case 'day': return <DayScreen key={r.date} date={r.date} />;
     case 'add': return <AddEventScreen date={r.date} />;
     case 'checking': return <CheckingScreen />;
@@ -82,6 +83,9 @@ export default function App() {
     'SCoreDream-Light': require('./assets/fonts/SCoreDream-Light.otf'), 'SCoreDream-Regular': require('./assets/fonts/SCoreDream-Regular.otf'),
     'SCoreDream-Medium': require('./assets/fonts/SCoreDream-Medium.otf'), 'SCoreDream-Bold': require('./assets/fonts/SCoreDream-Bold.otf'),
     Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold,
+    'Paperlogy-3Light': require('./assets/fonts/Paperlogy-3Light.ttf'), 'Paperlogy-4Regular': require('./assets/fonts/Paperlogy-4Regular.ttf'),
+    'Paperlogy-5Medium': require('./assets/fonts/Paperlogy-5Medium.ttf'), 'Paperlogy-6SemiBold': require('./assets/fonts/Paperlogy-6SemiBold.ttf'), 'Paperlogy-7Bold': require('./assets/fonts/Paperlogy-7Bold.ttf'),
+    Inter_300Light, Inter_400Regular, Inter_500Medium,
   });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#0BD4C0" /></View>;
   return (

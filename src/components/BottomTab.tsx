@@ -8,7 +8,7 @@ import { useApp } from '../state/AppState';
 type Tab = 'calendar' | 'today' | 'goals' | 'settings';
 export function BottomTab({ active }: { active: Tab }) {
   const { reset, navigate, today } = useApp();
-  const go = (t: Tab) => reset(t === 'today' ? [{ name: 'calendar' }, { name: 'day', date: today }] : { name: t });
+  const go = (t: Tab) => reset({ name: t });
   const Item = ({ t, label }: { t: Tab; label: string }) => {
     const on = active === t;
     return (

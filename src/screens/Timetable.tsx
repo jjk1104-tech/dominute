@@ -30,10 +30,10 @@ const SAMPLE_TEXT = '타이포그래피 수 09:00-11:00 A301\nUX 리서치 수 1
 export function TimetableImportScreen() {
   const { navigate, reset, showToast, demo, setParsed, canGoBack } = useApp();
   const Item = ({ icon, title, sub, onPress, rec }: { icon: React.ReactNode; title: string; sub: string; onPress: () => void; rec?: boolean }) => (
-    <Pressable onPress={onPress} style={[st.method, rec && { backgroundColor: colors.mint }]}>
+    <Pressable onPress={onPress} style={[st.method, { backgroundColor: rec ? colors.mint : '#FBFBFB', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any]}>
       <View style={st.methodIcon}>{icon}</View>
-      <View style={{ flex: 1 }}><Text style={type.bodyMedium}>{title}</Text><Text style={[type.caption, rec && { color: colors.black }]}>{sub}</Text></View>
-      <Chevron />
+      <View style={{ flex: 1 }}><Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 27, color: '#111' }}>{title}</Text><Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111' }}>{sub}</Text></View>
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 29, color: '#111', marginTop: -4 }}>›</Text>
     </Pressable>
   );
   const shot = () => {
@@ -44,7 +44,7 @@ export function TimetableImportScreen() {
     <Screen footer={<Button label="시간표 등록 건너뛰기" onPress={() => reset({ name: 'calendar' })} />}>
       <TopBar showBack={canGoBack} />
       <Hero label="TIMETABLE" title="시간표 가져오기" />
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 22, marginTop: 40 }}>
         <View style={st.recTag}><Text style={{ fontFamily: fonts.bold, fontSize: 11, color: colors.black }}>추천</Text></View>
         <Item rec icon={<Glyph d="M4 6h16v12H4z M8 10a1.5 1.5 0 1 0 0.01 0 M4 16l5-4 4 3 3-2 4 3" />} title="스크린샷" sub="시간표 캡처 한 장이면 끝" onPress={shot} />
         <Item icon={<Glyph d="M5 7h14 M5 11h14 M5 15h9" />} title="텍스트 붙여넣기" sub="복사한 글자 그대로" onPress={() => navigate({ name: 'ttPaste' })} />
@@ -210,9 +210,9 @@ export function TimetableDoneScreen() {
 }
 
 const st = StyleSheet.create({
-  method: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 14, ...shadow },
-  methodIcon: { width: 36, height: 36, borderRadius: 8, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  recTag: { alignSelf: 'flex-start', backgroundColor: colors.mint, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginBottom: -6 },
+  method: { flexDirection: 'row', alignItems: 'center', height: 79, borderRadius: 20, paddingLeft: 31, paddingRight: 21, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
+  methodIcon: { width: 28, height: 28, marginRight: 26, alignItems: 'center', justifyContent: 'center' },
+  recTag: { alignSelf: 'flex-start', backgroundColor: colors.mint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginBottom: -14 },
   paste: { minHeight: 220, borderRadius: 12, backgroundColor: '#EDEDEB', padding: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.black, textAlignVertical: 'top' },
   q: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.gray, alignItems: 'center', justifyContent: 'center' },
   scanCard: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.white, ...shadow },

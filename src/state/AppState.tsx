@@ -35,7 +35,14 @@ export const newId = () => `u${seq++}`;
 function useAppValue() {
   const [demo, setDemo] = useState(isDemoUrl());
   const [ready, setReady] = useState(false);
-  const [stack, setStack] = useState<Route[]>([{ name: 'splash' }]);
+  const [stack, setStack] = useState<Route[]>(() => {
+    // 웹 데모에서 ?demo&screen=calendar 처럼 바로 원하는 화면을 열 수 있어요 (발표·확인용)
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const m = /[?&]screen=([^&]+)/.exec(window.location.search);
+      if (m) { const [name, arg] = decodeURIComponent(m[1]).split(':'); const r: any = { name }; if (arg) { r.date = arg; r.id = arg; r.key = arg; } return name === 'calendar' ? [r] : [{ name: 'calendar' }, r]; }
+    }
+    return [{ name: 'splash' }];
+  });
   const [events, setEvents] = useState<ScheduleEvent[]>(demo ? demoEvents : []);
   const [settings, setSettings] = useState<Settings>(demo ? demoSettings : defaultSettings);
   const [goals, setGoals] = useState<Goal[]>(demo ? demoGoals : []);

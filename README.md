@@ -40,3 +40,9 @@ npx expo start        # 휴대폰 Expo Go로 QR 찍기 / w 키 = 웹
 - 저장소 Settings → Pages → Branch `main` / 폴더 `/docs` → Save.
 - 주소: `https://<아이디>.github.io/dominute/?demo`
 - 코드 고친 뒤 데모 다시 만들기: `npx expo export --platform web` → `dist` 를 `docs` 로 바꾸고, `_expo` 폴더 이름을 `expo` 로 바꾼 뒤 파일 안의 `/dominute/_expo/` 도 `/dominute/expo/` 로 바꾸기 (Claude에게 맡겨도 돼요).
+
+## 피그마 맞춤 (2026-12-16)
+- 화면 값은 피그마 "06. Redesign" 프레임의 위치·크기·폰트·색을 그대로 옮겼어요 (393×852 기준).
+- 폰트: 헤드 영문·숫자 Paperlogy(진짜 파일 포함), 한글 헤드 에스코어드림, 본문 SUIT, 달력 숫자 Inter.
+- 피그마 도형(별·구슬·클로버·빈 날 도미노)은 `src/components/fig.tsx` 에 path 값 그대로 있어요.
+- 확인용 주소: `?demo&screen=calendar` · `screen=today` · `screen=day:2026-12-04` · `screen=add` · `screen=goals` · `screen=settings`

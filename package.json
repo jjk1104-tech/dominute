@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@expo-google-fonts/playfair-display": "^0.4.2",

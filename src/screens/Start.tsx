@@ -74,7 +74,7 @@ export function SplashScreen() {
 
 // ───────── 온보딩 ─────────
 function MediaView({ media, bg }: { media: Media; bg: string }) {
-  const { width } = useScreenSize(); const size = Math.min(width, 430);
+  const { width } = useScreenSize(); const size = Math.min(width, 393);
   if (media.type === 'video') return <OnceVideo source={media.source} size={size} bg={bg} />;
   return <Image source={media.source} style={{ width: size, height: size }} resizeMode="contain" />;
 }
@@ -93,29 +93,31 @@ function OnceVideo({ source, size, bg }: { source: number; size: number; bg: str
 
 export function OnboardingScreen() {
   const { finishOnboarding } = useApp();
+  const { width } = useScreenSize();
   const [i, setI] = useState(0); const p = onboardingPages[i]; const last = i === onboardingPages.length - 1;
+  const white = p.fg === '#FFFFFF';
+  // 피그마 R-02/03/04: 미디어 위치 y = 188 / 249 / 152 (상태 표시줄 포함, 화면 맨 위 기준)
+  const mediaTop = [188, 249, 152][i] ?? 188;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }}>
-      <View style={{ paddingHorizontal: 24, paddingTop: 8, alignItems: 'flex-start' }}>
-        <Pressable onPress={finishOnboarding} style={[st.skip, { backgroundColor: p.fg === '#FFFFFF' ? 'rgba(255,255,255,0.25)' : 'rgba(11,212,192,0.35)' }]}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: p.fg }}>건너뛰기</Text>
-        </Pressable>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><MediaView key={i} media={p.media} bg={p.bg} /></View>
-      <View style={{ paddingHorizontal: 28, paddingBottom: 12 }}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: p.fg, letterSpacing: 1, marginBottom: 10 }}>{p.label}</Text>
-        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, color: p.fg, marginBottom: 12 }}>{p.title}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: p.fg, marginBottom: 28 }}>{p.body}</Text>
-        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 28 }}>
-          {onboardingPages.map((_, k) => <View key={k} style={{ width: k === i ? 22 : 10, height: 3, borderRadius: 2, backgroundColor: k === i ? (p.fg === '#FFFFFF' ? colors.white : colors.mint) : (p.fg === '#FFFFFF' ? 'rgba(255,255,255,0.5)' : 'rgba(17,17,17,0.25)') }} />)}
+    <View style={{ flex: 1, backgroundColor: p.bg }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: mediaTop, alignItems: 'center' }}><MediaView key={i} media={p.media} bg={p.bg} /></View>
+      <Pressable onPress={finishOnboarding} style={[st.skip, { top: 74, backgroundColor: white ? 'rgba(255,255,255,0.25)' : 'rgba(11,212,192,0.35)' }]}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: p.fg }}>건너뛰기</Text>
+      </Pressable>
+      <View style={{ position: 'absolute', left: 28, right: 28, bottom: 34 }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, letterSpacing: 1.1, color: p.fg, marginBottom: 10 }}>{p.label}</Text>
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, lineHeight: 36, color: p.fg, marginBottom: 12 }}>{p.title}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: p.fg, marginBottom: 30 }}>{p.body}</Text>
+        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 32 }}>
+          {onboardingPages.map((_, k) => <View key={k} style={{ width: k === i ? 22 : 10, height: 3, borderRadius: 2, backgroundColor: k === i ? (white ? colors.white : colors.mint) : (white ? 'rgba(255,255,255,0.5)' : 'rgba(17,17,17,0.25)') }} />)}
         </View>
         <Button kind="secondary" label={last ? '시작하기' : '다음'} onPress={() => (last ? finishOnboarding() : setI(i + 1))} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
   glow: { position: 'absolute', left: 60, top: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, opacity: 0.12 },
-  skip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  skip: { position: 'absolute', left: 28, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
 });

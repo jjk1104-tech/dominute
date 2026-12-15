@@ -28,8 +28,7 @@ export const kindColor: Record<string, string> = {
 };
 export const userColors = [colors.mint, colors.black, colors.white, colors.blue, colors.magenta];
 
-// 폰트: 제목 = 에스코어드림, 본문 = SUIT, 숫자·영문 = Paperlogy 대신 Montserrat
-// Paperlogy 파일을 assets/fonts 에 넣으면 아래 num* 만 바꾸면 돼요.
+// 폰트: 제목 = 에스코어드림, 본문 = SUIT, 숫자·영문 = Paperlogy (피그마와 같은 파일)
 export const fonts = {
   title: 'SCoreDream-Medium',
   titleRegular: 'SCoreDream-Regular',
@@ -39,9 +38,15 @@ export const fonts = {
   medium: 'SUIT-Medium',
   semibold: 'SUIT-SemiBold',
   bold: 'SUIT-Bold',
-  num: 'Montserrat_400Regular',
-  numMedium: 'Montserrat_500Medium',
-  numSemibold: 'Montserrat_600SemiBold',
+  num: 'Paperlogy-4Regular',
+  numMedium: 'Paperlogy-5Medium',
+  numSemibold: 'Paperlogy-6SemiBold',
+  numLight: 'Paperlogy-3Light',
+  numBold: 'Paperlogy-7Bold',
+  titleLight: 'SCoreDream-Light',
+  inter: 'Inter_500Medium',
+  interLight: 'Inter_300Light',
+  interRegular: 'Inter_400Regular',
 };
 
 const t = (fontFamily: string, fontSize: number, extra: TextStyle = {}): TextStyle => ({ fontFamily, fontSize, color: colors.black, ...extra });

@@ -1,7 +1,9 @@
 // D 새 일정: 종류 · 색 · 이름 · 날짜(달력 팝업) · 시간(휠 팝업) · 하루 종일 · 걸리는 시간 · 중요도
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, FieldLabel, Pill, Screen, Slider, Toggle, TopBar } from '../components/ui';
+import { Button, FieldLabel, Hero, Pill, Screen, Slider, Toggle, TopBar } from '../components/ui';
+import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
+import { DangerStar8, SH, TightStar4 } from '../components/fig';
 import { Chevron, DangerStar, TightStar } from '../components/icons';
 import { DominoArt } from '../components/Domino';
 import { colors, fonts, shadow, type, userColors } from '../theme';
@@ -32,7 +34,7 @@ export function AddEventScreen({ date }: { date?: string }) {
   const [err, setErr] = useState('');
   const to = fromMin(toMin(from) + Math.round(len * 60));
   const isTask = kind === 'assignment';
-  const pick = (k: Chip) => { if (k === 'goal') { navigate({ name: 'goals' }); return; } setKind(k); setImp(k === 'assignment' || k === 'work' ? 'must' : 'flexible'); if (k !== 'chore') setAllDay(false); };
+  const pick = (k: Chip) => { if (k === 'goal') { navigate({ name: 'goals' }); return; } setKind(k); setImp(k === 'assignment' || k === 'work' ? 'must' : 'flexible'); if (k === 'assignment') setAllDay(false); };
   const save = () => {
     if (!title.trim()) { setErr('이름을 입력해 주세요'); return; }
     const base = { title: title.trim(), kind: kind as Kind, importance: imp, color };
@@ -45,57 +47,93 @@ export function AddEventScreen({ date }: { date?: string }) {
     }
   };
   const di = info(day);
+  const [rowY, setRowY] = useState(0); const [wrapY, setWrapY] = useState(0);
   return (
-    <Screen footer={<Button label={isTask || allDay ? '저장' : '저장하고 도미노 확인'} onPress={save} />}>
+    <Screen footer={<Button label="저장" onPress={save} />}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}>
         <TopBar />
-        <Text style={[type.label, { marginBottom: 6 }]}>NEW</Text>
-        <Text style={[type.hero, { marginBottom: 20 }]}>새 일정</Text>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{CHIPS.map(c => <Pill key={c.k} label={c.label} selected={kind === c.k} onPress={() => pick(c.k)} />)}</View>
-        {!isTask ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 }}>
-          <Text style={type.caption}>색상</Text>
-          {userColors.slice(0, 3).map(c => <Pressable key={c} onPress={() => setColor(c)} accessibilityLabel="색 선택" style={[st.swatch, { backgroundColor: c }, color === c && { borderWidth: 2, borderColor: colors.mintLight }]} />)}
-        </View> : null}
-        <View style={{ marginTop: 18 }}>
-          <FieldLabel>이름</FieldLabel>
-          <TextInput value={title} onChangeText={t => { setTitle(t); setErr(''); }} placeholder={isTask ? '예: 디자인사 레포트' : kind === 'chore' ? '예: 엄마 생일' : '예: 친구 약속'} placeholderTextColor={colors.gray2} style={st.input} />
-          {err ? <Text style={[type.caption, { color: colors.magenta, marginTop: 4 }]}>{err}</Text> : null}
+        <View style={{ paddingLeft: 6 }}>
+          <Hero label="NEW" title="새 일정" style={{ marginBottom: 34, marginLeft: -2 }} />
+          <View style={{ flexDirection: 'row', gap: 9 }}>{CHIPS.map(c => <Pill key={c.k} label={c.label} selected={kind === c.k} onPress={() => pick(c.k)} />)}</View>
+          {!isTask ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 17 }}>
+            <Text style={{ fontFamily: fonts.light, fontSize: 14, color: '#000', marginLeft: 3, marginRight: 2 }}>색상</Text>
+            {userColors.slice(0, 3).map(c => <Pressable key={c} onPress={() => setColor(c)} accessibilityLabel="색 선택" style={[st.swatch, { backgroundColor: c === colors.black ? '#000' : c }, color === c ? ({ borderColor: 'rgba(168,255,246,0.1)', boxShadow: SH.chipOn } as any) : ({ boxShadow: SH.chip } as any)]} />)}
+          </View> : null}
+          <View style={{ paddingHorizontal: 4 }} onLayout={e => setWrapY(e.nativeEvent.layout.y)}>
+            <View style={{ marginTop: 34 }}>
+              <FieldLabel>이름</FieldLabel>
+              <TextInput value={title} onChangeText={t => { setTitle(t); setErr(''); }} placeholder={isTask ? '예: 디자인사 레포트' : kind === 'chore' ? '예: 엄마 생일' : '예: 친구 약속'} placeholderTextColor="rgba(0,0,0,0.3)" style={st.input} />
+              {err ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.magenta, marginTop: 4 }}>{err}</Text> : null}
+            </View>
+            <View onLayout={e => setRowY(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={{ flexDirection: 'row', gap: 16, marginTop: 17 }}>
+              <Pressable style={{ flex: 1 }} onPress={() => setPop(pop === 'date' ? null : 'date')}>
+                <FieldLabel>{isTask ? '마감 날짜' : '날짜'}</FieldLabel>
+                <Text style={[st.input, pop === 'date' && st.active]}>{`${pad(di.m)}.${pad(di.d)} (${WD[di.wd]})`}</Text>
+              </Pressable>
+              {!allDay ? <Pressable style={{ flex: 1 }} onPress={() => setPop(pop === 'time' ? null : 'time')}>
+                <FieldLabel>{isTask ? '마감 시간' : '시간'}</FieldLabel>
+                <Text style={[st.input, pop === 'time' && st.active]}>{isTask ? from : `${from} - ${to}`}</Text>
+              </Pressable> : <View style={{ flex: 1 }} />}
+            </View>
+            {!isTask ? <View style={st.toggleRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000' }}>하루 종일</Text>
+                <Text style={{ fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: 'rgba(0,0,0,0.5)', marginTop: 7 }}>생일 · 기념일처럼 날짜만 기록해요{'\n'}남은 시간 계산에는 포함되지 않아요</Text>
+              </View>
+              <View style={{ marginTop: 27 }}><Toggle value={allDay} onChange={setAllDay} /></View>
+            </View> : null}
+            {isTask ? <View style={{ marginTop: 28 }}>
+              <View style={{ flexDirection: 'row' }}><Text style={{ flex: 1, fontFamily: fonts.light, fontSize: 14, color: '#000' }}>예상 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{est}시간</Text></View>
+              <View style={{ marginTop: 10 }}><Slider value={est} min={0.5} max={30} onChange={setEst} /></View>
+              <Text style={{ fontFamily: fonts.light, fontSize: 13, color: colors.blue, marginTop: 4 }}>내 속도 ×{paceFor(/레포트/.test(title) ? '레포트' : '과제', pace).toFixed(1)} 를 곱해서 계산해요</Text>
+            </View> : !allDay ? <View style={{ marginTop: 28 }}>
+              <View style={{ flexDirection: 'row' }}><Text style={{ flex: 1, fontFamily: fonts.light, fontSize: 14, color: '#000' }}>걸리는 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{len}시간 · {from} - {to}</Text></View>
+              <View style={{ marginTop: 10 }}><Slider value={len} min={0.5} max={12} onChange={setLen} /></View>
+            </View> : null}
+          </View>
+          {!allDay ? <View style={{ flexDirection: 'row', gap: 15, marginTop: 30, marginLeft: -8 }}>
+            {(['must', 'flexible'] as Importance[]).map(k => <ImpCard key={k} k={k} on={imp === k} onPress={() => setImp(k)} />)}
+          </View> : null}
+          {pop === 'date' ? <View style={{ position: 'absolute', top: wrapY + rowY + 17, left: -6, right: -6 }}><DatePopover value={day} onPick={d => { setDay(d); setPop(null); }} risks={riskByDate(statuses)} /></View> : null}
+          {pop === 'time' ? <View style={{ position: 'absolute', top: wrapY + rowY + 17, right: -6, width: 230 }}><TimePopover from={from} len={isTask ? 0 : len} onChange={(f, l) => { setFrom(f); if (!isTask) setLen(l); }} onClose={() => setPop(null)} task={isTask} /></View> : null}
         </View>
-        <View style={{ flexDirection: 'row', gap: 16, marginTop: 18 }}>
-          <Pressable style={{ flex: 1 }} onPress={() => setPop(pop === 'date' ? null : 'date')}>
-            <FieldLabel>{isTask ? '마감 날짜' : '날짜'}</FieldLabel>
-            <Text style={[st.input, pop === 'date' && st.active]}>{`${pad(di.m)}.${pad(di.d)} (${WD[di.wd]})`}</Text>
-          </Pressable>
-          {!allDay ? <Pressable style={{ flex: 1 }} onPress={() => setPop(pop === 'time' ? null : 'time')}>
-            <FieldLabel>{isTask ? '마감 시간' : '시간'}</FieldLabel>
-            <Text style={[st.input, pop === 'time' && st.active]}>{isTask ? from : `${from} - ${to}`}</Text>
-          </Pressable> : <View style={{ flex: 1 }} />}
-        </View>
-        {pop === 'date' ? <DatePopover value={day} onPick={d => { setDay(d); setPop(null); }} risks={riskByDate(statuses)} /> : null}
-        {pop === 'time' ? <TimePopover from={from} len={isTask ? 0 : len} onChange={(f, l) => { setFrom(f); if (!isTask) setLen(l); }} onClose={() => setPop(null)} task={isTask} /> : null}
-        {kind === 'chore' ? <View style={st.toggleRow}>
-          <View style={{ flex: 1 }}><Text style={type.bodyMedium}>하루 종일</Text><Text style={type.caption}>생일·기념일처럼 날짜만 기록해요{'\n'}남은 시간 계산에는 포함되지 않아요</Text></View>
-          <Toggle value={allDay} onChange={setAllDay} />
-        </View> : null}
-        {isTask ? <View style={{ marginTop: 22 }}>
-          <View style={{ flexDirection: 'row' }}><Text style={[type.caption, { flex: 1, color: colors.black }]}>예상 시간</Text><Text style={type.bodyMedium}>{est}시간</Text></View>
-          <Slider value={est} min={0.5} max={30} onChange={setEst} />
-          <Text style={[type.caption, { color: colors.blue }]}>내 속도 ×{paceFor(/레포트/.test(title) ? '레포트' : '과제', pace).toFixed(1)} 를 곱해서 계산해요</Text>
-        </View> : !allDay ? <View style={{ marginTop: 22 }}>
-          <View style={{ flexDirection: 'row' }}><Text style={[type.caption, { flex: 1, color: colors.black }]}>걸리는 시간</Text><Text style={type.bodyMedium}>{len}시간 · {from} - {to}</Text></View>
-          <Slider value={len} min={0.5} max={12} onChange={setLen} />
-        </View> : null}
-        {!allDay ? <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
-          {(['must', 'flexible'] as Importance[]).map(k => (
-            <Pressable key={k} onPress={() => setImp(k)} style={[st.imp, imp === k ? { backgroundColor: colors.black, borderColor: colors.mintLight } : null]}>
-              <View style={{ height: 70, overflow: 'hidden', alignItems: 'center' }}><DominoArt type={k === 'must' ? 'penguin' : 'clover'} width={56} id={`imp${k}`} /></View>
-              <Text style={[type.bodyMedium, { color: imp === k ? colors.white : colors.black }]}>{k === 'must' ? '꼭' : '옮길 수 있음'}</Text>
-              <Text style={[type.tiny, { color: imp === k ? colors.mintLight : colors.gray }]}>{k === 'must' ? '옮기지 않아요' : '기본 값'}</Text>
-            </Pressable>
-          ))}
-        </View> : null}
       </ScrollView>
     </Screen>
+  );
+}
+
+// 중요도 카드 (피그마 Rectangle 97/98 + Mask group)
+function ImpCard({ k, on, onPress }: { k: Importance; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[st.imp, on ? ({ backgroundColor: '#111111', borderColor: '#0BD4C0', borderWidth: 1.5, boxShadow: SH.impOn } as any) : ({ backgroundColor: '#FBFBFB', boxShadow: SH.chip } as any)]}>
+      {k === 'must' ? (
+        <Svg width={161} height={139} viewBox="0 0 161 139" style={StyleSheet.absoluteFill}>
+          <Ellipse cx={81.24} cy={-0.55} rx={72.87} ry={68.32} fill="#0BD4C0" />
+          <Ellipse cx={81.24} cy={137.18} rx={72.87} ry={68.32} fill="#111111" />
+          <Rect x={34.96} y={11.56} width={24.05} height={10.57} rx={3.31} fill="#111111" />
+          <Rect x={84.88} y={11.56} width={24.05} height={10.57} rx={3.31} fill="#111111" />
+        </Svg>
+      ) : (
+        <Svg width={161} height={139} viewBox="14 0 161 139" style={StyleSheet.absoluteFill}>
+          <Path d="M137.483 61.9101C137.483 85.6087 118.272 104.82 94.573 104.82C70.8744 104.82 51.6629 85.6087 51.6629 61.9101C51.6629 38.2115 70.8744 19 94.573 19C118.272 19 137.483 38.2115 137.483 61.9101Z" fill="#0BD4C0" />
+          <Path d="M137.483 166.09C137.483 189.788 118.272 209 94.573 209C70.8744 209 51.6629 189.788 51.6629 166.09C51.6629 142.391 70.8744 123.18 94.573 123.18C118.272 123.18 137.483 142.391 137.483 166.09Z" fill="#0BD4C0" />
+          <Path d="M147.09 156.91C123.391 156.91 104.18 137.699 104.18 114C104.18 90.3014 123.391 71.0899 147.09 71.0899C170.788 71.0899 190 90.3014 190 114C190 137.699 170.788 156.91 147.09 156.91Z" fill="#0BD4C0" />
+          <Path d="M42.9101 156.91C19.2115 156.91 0 137.699 0 114C0 90.3014 19.2115 71.0899 42.9101 71.0899C66.6087 71.0899 85.8202 90.3014 85.8202 114C85.8202 137.699 66.6087 156.91 42.9101 156.91Z" fill="#0BD4C0" />
+          <Path d="M59.7753 79.2022H129.371V148.798H59.7753V79.2022Z" fill="#0BD4C0" />
+        </Svg>
+      )}
+      {k === 'must' ? (
+        <View style={{ position: 'absolute', top: 78, left: 0, right: 0, alignItems: 'center' }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 20, color: '#fff' }}>꼭</Text>
+          <Text style={{ fontFamily: fonts.light, fontSize: 14.45, color: '#fff', marginTop: 2 }}>옮기지 않아요</Text>
+        </View>
+      ) : (
+        <View style={{ position: 'absolute', top: 91, left: 0, right: 0, alignItems: 'center' }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#000' }}>옮길 수 있음</Text>
+          <Text style={{ fontFamily: fonts.light, fontSize: 14, color: '#000', marginTop: 3 }}>기본 값</Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -109,22 +147,22 @@ function DatePopover({ value, onPick, risks }: { value: string; onPick: (d: stri
   return (
     <View style={st.popover}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <Pressable hitSlop={10} onPress={() => mv(-1)}><Chevron dir="left" size={12} /></Pressable>
-        <Text style={type.bodyMedium}>{ym.y}년 {ym.m}월</Text>
-        <Pressable hitSlop={10} onPress={() => mv(1)}><Chevron size={12} /></Pressable>
+        <Pressable hitSlop={10} onPress={() => mv(-1)}><Text style={{ fontFamily: fonts.regular, fontSize: 18, color: '#111' }}>‹</Text></Pressable>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#111' }}>{ym.y}년 {ym.m}월</Text>
+        <Pressable hitSlop={10} onPress={() => mv(1)}><Text style={{ fontFamily: fonts.regular, fontSize: 18, color: '#111' }}>›</Text></Pressable>
       </View>
-      <View style={{ flexDirection: 'row' }}>{WD.map((d, i) => <Text key={d} style={[type.tiny, { flex: 1, textAlign: 'center', color: i === 0 ? colors.magenta : colors.gray }]}>{d}</Text>)}</View>
+      <View style={{ flexDirection: 'row', marginBottom: 2 }}>{WD.map((d, i) => <Text key={d} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.regular, fontSize: 11, color: i === 0 ? colors.magenta : '#8A8880' }}>{d}</Text>)}</View>
       {Array.from({ length: cells.length / 7 }, (_, r) => (
         <View key={r} style={{ flexDirection: 'row' }}>
           {cells.slice(r * 7, r * 7 + 7).map((d, c) => {
             if (!d) return <View key={c} style={{ flex: 1, height: 38 }} />;
             const date = ymd(ym.y, ym.m, d); const sel = date === value; const r0 = risks[date];
             return (
-              <Pressable key={c} onPress={() => onPick(date)} style={{ flex: 1, height: 38, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={[{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }, sel && { backgroundColor: colors.black, borderWidth: 1, borderColor: colors.mintLight }]}>
-                  <Text style={{ fontFamily: sel ? fonts.semibold : fonts.regular, fontSize: 13, color: sel ? colors.mint : c === 0 ? colors.magenta : colors.black }}>{d}</Text>
+              <Pressable key={c} onPress={() => onPick(date)} style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={[{ width: 40, height: 38, borderRadius: 19, alignItems: 'center', paddingTop: r0 ? 6 : 9 }, sel && ({ backgroundColor: '#111', borderWidth: 1, borderColor: 'rgba(168,255,246,0.1)', boxShadow: SH.chipOn } as any)]}>
+                  <Text style={{ fontFamily: sel ? fonts.medium : fonts.regular, fontSize: 13, lineHeight: 16, color: sel ? colors.mint : c === 0 ? colors.magenta : '#111' }}>{d}</Text>
+                  {r0 === 'danger' ? <View style={{ marginTop: 1 }}><DangerStar8 size={9} /></View> : r0 === 'tight' ? <View style={{ marginTop: 1 }}><TightStar4 size={9} color={sel ? colors.mint : '#111'} /></View> : null}
                 </View>
-                {r0 === 'danger' ? <View style={st.riskIcon}><DangerStar size={8} /></View> : r0 === 'tight' ? <View style={st.riskIcon}><TightStar size={8} /></View> : null}
               </Pressable>
             );
           })}
@@ -160,7 +198,7 @@ function TimePopover({ from, len, onChange, onClose, task }: { from: string; len
   const hours12 = Array.from({ length: 12 }, (_, i) => String(i === 0 ? 12 : i));
   const mins = ['00', '10', '20', '30', '40', '50'];
   return (
-    <View style={[st.popover, { marginLeft: 'auto', width: 240 }]}>
+    <View style={[st.popover, { padding: 17 }]}>
       <View style={{ flexDirection: 'row', marginBottom: 10 }}>
         <Text style={[type.tiny, { flex: 1 }]}>{task ? `마감 ${from}` : `시작 ${from}  →  끝 ${fromMin(endM)}`}</Text>
         {!task ? <Text style={[type.tiny, { color: colors.mint, fontFamily: fonts.semibold }]}>{len}시간</Text> : null}
@@ -184,12 +222,12 @@ function TimePopover({ from, len, onChange, onClose, task }: { from: string; len
 }
 
 const st = StyleSheet.create({
-  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(17,17,17,0.1)', ...shadow },
-  input: { borderBottomWidth: 1, borderBottomColor: colors.black, fontFamily: fonts.medium, fontSize: 18, paddingVertical: 6, color: colors.black },
+  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
+  input: { borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.5)', fontFamily: fonts.medium, fontSize: 18, lineHeight: 22, paddingBottom: 4, paddingTop: 0, color: '#000' },
   active: { borderBottomColor: colors.mint, borderBottomWidth: 2 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.gray2 },
-  imp: { flex: 1, height: 140, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14, gap: 2, overflow: 'hidden', ...shadow },
-  popover: { marginTop: 10, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.black, padding: 14, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+  toggleRow: { flexDirection: 'row', marginTop: 30, paddingBottom: 18, borderBottomWidth: 0.5, borderBottomColor: 'rgba(0,0,0,0.3)' },
+  imp: { width: 161, height: 139, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', overflow: 'hidden' },
+  popover: { backgroundColor: '#FBFBFB', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', padding: 17, boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 4px 12px rgba(0,0,0,0.10), 0px 16px 32px rgba(0,0,0,0.14)', zIndex: 20 } as any,
   riskIcon: { position: 'absolute', bottom: 0 },
   seg: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#D6D4CD', backgroundColor: colors.white },
   band: { position: 'absolute', left: 0, right: 0, top: 48, height: 36, borderRadius: 10, backgroundColor: '#F2F2EF' },

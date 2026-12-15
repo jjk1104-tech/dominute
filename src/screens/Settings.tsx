@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTab } from '../components/BottomTab';
-import { Button, Card, Divider, Pill, Row, Rows, Screen, Section, Stepper, TextLink, Toggle, TopBar } from '../components/ui';
+import { Button, Card, Divider, Pill, Row, Rows, Screen, Section, Stepper, TextLink, Toggle, TopBar , useTopInset } from '../components/ui';
 import { DangerStar, TightStar } from '../components/icons';
 import { DominoArt, DominoType } from '../components/Domino';
 import { colors, fonts, type } from '../theme';
@@ -16,10 +16,10 @@ export function SettingsScreen() {
   const { settings, navigate, pace, chains, demo, enterDemo, showToast } = useApp();
   const types = [...new Set(pace.map(p => p.taskType))];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 28, paddingBottom: 130 }}>
-        <Text style={[type.label, { marginTop: 40 }]}>SETTINGS</Text>
-        <Text style={[type.heroRegular, { marginBottom: 24 }]}>설정</Text>
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 29, paddingTop: useTopInset(), paddingBottom: 130 }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, letterSpacing: 1, color: '#000' }}>SETTINGS</Text>
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 42.4, lineHeight: 51, color: '#000', marginTop: 9, marginBottom: 32 }}>설정</Text>
         <Section title="시간"><Card><Rows items={[
           <Row label="수면 시간" value={`${settings.sleepThisWeek ?? settings.sleepHours}시간`} onPress={() => navigate({ name: 'setting', key: 'sleep' })} />,
           <Row label="하루 작업 상한" value={`${settings.workCap}시간`} onPress={() => navigate({ name: 'setting', key: 'cap' })} />,
@@ -36,7 +36,7 @@ export function SettingsScreen() {
         ]} /></Card></Section>
       </ScrollView>
       <BottomTab active="settings" />
-    </SafeAreaView>
+    </View>
   );
 }
 

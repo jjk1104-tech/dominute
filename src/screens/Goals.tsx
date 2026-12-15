@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTab } from '../components/BottomTab';
-import { Button, FieldLabel, Pill, Sheet, Slider } from '../components/ui';
+import { Button, FieldLabel, Pill, Sheet, Slider , useTopInset } from '../components/ui';
 import { colors, fonts, shadow, type } from '../theme';
 import { newId, useApp } from '../state/AppState';
 import type { GoalPeriod } from '../data/types';
@@ -27,32 +27,32 @@ export function GoalsScreen() {
     setOpen(false); setDraft({ title: '', period: 'month', months: 3, hours: 40 });
   };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 28, paddingBottom: 130 }}>
-        <Text style={[type.label, { marginTop: 40 }]}>GOALS</Text>
-        <Text style={type.heroRegular}>목표</Text>
-        <Text style={[type.caption, { marginBottom: 18 }]}>빈 시간에 꼭 넣고 싶은 일을 고를 수 있어요</Text>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 18 }}>
-          {FILTERS.map(x => <Pill key={x.k} small selected={f === x.k} label={`${x.label}${x.k === 'all' ? ` ${goals.length}` : goals.some(g => g.period === x.k) ? ` ${goals.filter(g => g.period === x.k).length}` : ''}`} onPress={() => setF(x.k)} />)}
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 28, paddingTop: useTopInset(), paddingBottom: 130 }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, letterSpacing: 1.1, color: '#000', marginLeft: 1 }}>GOALS</Text>
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 42.4, lineHeight: 51, color: '#000', marginTop: 8, marginLeft: 1 }}>목표</Text>
+        <Text style={{ fontFamily: fonts.light, fontSize: 14, color: 'rgba(0,0,0,0.5)', marginTop: 6, marginLeft: 1 }}>옆으로 밀거나 꾹 누르면 바로 고칠 수 있어요</Text>
+        <View style={{ flexDirection: 'row', gap: 9, marginTop: 37, marginBottom: 20, marginLeft: 1 }}>
+          {FILTERS.map(x => <Pill key={x.k} selected={f === x.k} label={`${x.label}${x.k === 'all' ? ` ${goals.length}` : goals.some(g => g.period === x.k) ? ` ${goals.filter(g => g.period === x.k).length}` : ''}`} onPress={() => setF(x.k)} />)}
         </View>
         <View style={st.cardWrap}>
           {list.length ? list.map((g, i) => {
             const pct = Math.min(1, g.doneHours / g.targetHours);
             const left = g.targetHours - g.doneHours;
             return (
-              <View key={g.id} style={[{ paddingVertical: 16 }, i ? { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.gray2 } : null]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={[st.tag, g.period !== 'week' && { backgroundColor: colors.mint }]}><Text style={{ fontFamily: fonts.medium, fontSize: 11, color: g.period === 'week' ? colors.mint : colors.black }}>{g.period === 'vacation' ? `${Math.round((new Date(g.until ?? today).getTime() - new Date(today).getTime()) / 2592e6) || 3}개월` : PERIOD[g.period]}</Text></View>
-                  <Text style={[type.title, { flex: 1, fontSize: 17 }]}>{g.title}</Text>
-                  <Text style={[type.small, { color: colors.blue }]}>{fmtH(g.doneHours)} / {fmtH(g.targetHours)}h</Text>
+              <View key={g.id} style={{ paddingTop: i ? 26 : 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 21 }}>
+                  <View style={[st.tag, g.period !== 'week' && { backgroundColor: colors.mint }]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: g.period === 'week' ? '#fff' : '#111' }}>{g.period === 'vacation' ? `${Math.round((new Date(g.until ?? today).getTime() - new Date(today).getTime()) / 2592e6) || 3}개월` : PERIOD[g.period]}</Text></View>
+                  <Text style={{ flex: 1, fontFamily: fonts.numMedium, fontSize: 20, color: '#000' }}>{g.title}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: g.period === 'week' ? colors.blue : colors.mint }}>{fmtH(g.doneHours)} / {fmtH(g.targetHours)}h</Text>
                 </View>
                 <View style={st.bar}><View style={[st.fill, { width: `${pct * 100}%` }]} /></View>
-                <Text style={type.tiny}>남은 {g.until ? `${Math.max(0, Math.round((new Date(g.until).getTime() - new Date(today).getTime()) / 864e5))}일` : ''} 동안 {fmtH(left)}시간{g.period === 'week' ? ` · 이번 주 빈 시간 ${fmtH(free)}시간` : ''}{g.until ? ` · ${dotDate(g.until)}까지` : ''}</Text>
+                <Text style={{ fontFamily: fonts.light, fontSize: 13, color: 'rgba(0,0,0,0.6)' }}>남은 {g.until ? `${Math.max(0, Math.round((new Date(g.until).getTime() - new Date(today).getTime()) / 864e5))}일` : ''} 동안 {fmtH(left)}시간{g.period === 'week' ? ` · 이번 주 빈 시간 ${fmtH(free)}시간` : ''}{g.until ? ` · ${dotDate(g.until)}까지` : ''}</Text>
               </View>
             );
           }) : <Text style={[type.small, { paddingVertical: 20, textAlign: 'center' }]}>아직 목표가 없어요</Text>}
         </View>
-        <Button kind="secondary" label="+ 목표 추가" onPress={() => setOpen(true)} style={{ marginTop: 18 }} />
+        <Button kind="secondary" label="+  목표 추가" onPress={() => setOpen(true)} style={{ marginTop: 23 }} />
       </ScrollView>
       <BottomTab active="goals" />
       <Sheet visible={open} onClose={() => setOpen(false)}>
@@ -71,14 +71,14 @@ export function GoalsScreen() {
         </View>
         <Button label="저장" onPress={save} />
       </Sheet>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
-  cardWrap: { backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 18, ...shadow },
-  tag: { backgroundColor: colors.black, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#E4E3DF', marginTop: 12, marginBottom: 8, overflow: 'hidden' },
-  fill: { height: 6, backgroundColor: colors.blue, borderRadius: 3 },
+  cardWrap: { backgroundColor: '#FBFBFB', borderRadius: 25, paddingHorizontal: 17, paddingTop: 42, paddingBottom: 40, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any,
+  tag: { height: 27, backgroundColor: colors.blue, borderRadius: 86, paddingHorizontal: 10, justifyContent: 'center', borderWidth: 0.9, borderColor: 'rgba(17,17,17,0.07)' },
+  bar: { height: 10, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.06)', marginTop: 13, marginBottom: 9, overflow: 'hidden' },
+  fill: { height: 10, backgroundColor: colors.blue },
   input: { borderBottomWidth: 1, borderBottomColor: colors.black, fontFamily: fonts.medium, fontSize: 17, paddingVertical: 6 },
 });
