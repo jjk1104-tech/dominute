@@ -189,8 +189,8 @@ export const st = StyleSheet.create({
   track: { position: 'absolute', left: 0, right: 0, height: 7, borderRadius: 3.5, backgroundColor: '#E2E2E2' },
   thumb: { position: 'absolute', width: 36, height: 36, top: -2 },
   circle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.black, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
-  sheet: { backgroundColor: colors.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: SCREEN_PAD, paddingBottom: 34, paddingTop: 10 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D6D4CD', marginBottom: 18 },
+  sheet: { backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 25, paddingBottom: 34, paddingTop: 15, boxShadow: '0px -8px 32px rgba(17,17,17,0.08)' } as any,
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#DBDBDB', marginBottom: 18 },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', paddingHorizontal: 24 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.black, borderRadius: radius.pill, paddingHorizontal: 20, paddingVertical: 13, maxWidth: 360, borderWidth: 1, borderColor: 'rgba(168,255,246,0.3)' },
 });

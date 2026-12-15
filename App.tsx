@@ -10,7 +10,7 @@ import { Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold } f
 import { AppProvider, useApp } from './src/state/AppState';
 import { ToastHost } from './src/components/ui';
 import { OnboardingScreen, SplashScreen } from './src/screens/Start';
-import { TimetableDoneScreen, TimetableImportScreen, TimetablePasteScreen, TimetableResultScreen, TimetableScanScreen } from './src/screens/Timetable';
+import { TimetableDoneScreen, TimetableShotScreen, TimetableEditScreen, TimetableImportScreen, TimetablePasteScreen, TimetableResultScreen, TimetableScanScreen } from './src/screens/Timetable';
 import { CalendarScreen, DayScreen, TodayScreen } from './src/screens/Calendar';
 import { AddEventScreen } from './src/screens/AddEvent';
 import { AdjustScreen, AlternativesScreen, AppliedScreen, CheckingScreen, ReasonScreen, WarningScreen } from './src/screens/Chain';
@@ -28,6 +28,8 @@ function Router() {
     case 'ttScan': return <TimetableScanScreen />;
     case 'ttResult': return <TimetableResultScreen />;
     case 'ttDone': return <TimetableDoneScreen />;
+    case 'ttShot': return <TimetableShotScreen />;
+    case 'ttEdit': return <TimetableEditScreen key={String(r.idx)} idx={r.idx} />;
     case 'calendar': return <CalendarScreen />;
     case 'today': return <TodayScreen />;
     case 'day': return <DayScreen key={r.date} date={r.date} />;

@@ -10,14 +10,14 @@ import type { GoalPeriod } from '../data/types';
 import { addDays, dotDate } from '../lib/time';
 import { fmtH, weekFreeHours } from '../lib/chain';
 
-const PERIOD: Record<GoalPeriod, string> = { week: '이번 주', month: '이번 달', vacation: '방학', year: '올해' };
-const FILTERS: { k: 'all' | GoalPeriod; label: string }[] = [{ k: 'all', label: '전체' }, { k: 'week', label: '주' }, { k: 'month', label: '월' }, { k: 'vacation', label: '방학' }, { k: 'year', label: '년' }];
+const PERIOD: Record<GoalPeriod, string> = { week: '이번 주', month: '이번 달', vacation: '몇 달', year: '올해' };
+const FILTERS: { k: 'all' | GoalPeriod; label: string }[] = [{ k: 'all', label: '전체' }, { k: 'week', label: '주' }, { k: 'month', label: '월' }, { k: 'vacation', label: '몇 달' }, { k: 'year', label: '년' }];
 
 export function GoalsScreen() {
   const { goals, setGoals, events, settings, now, pace, today } = useApp();
   const [f, setF] = useState<'all' | GoalPeriod>('all');
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState({ title: '', period: 'month' as GoalPeriod, months: 3, hours: 40 });
+  const [draft, setDraft] = useState({ title: '', period: 'vacation' as GoalPeriod, months: 3, hours: 40 });
   const free = weekFreeHours(events, settings, now, pace);
   const list = goals.filter(g => f === 'all' || g.period === f);
   const save = () => {
@@ -56,17 +56,17 @@ export function GoalsScreen() {
       </ScrollView>
       <BottomTab active="goals" />
       <Sheet visible={open} onClose={() => setOpen(false)}>
-        <Text style={[type.hero, { fontSize: 26, marginBottom: 16 }]}>새 목표</Text>
+        <Text style={{ fontFamily: fonts.num, fontSize: 35, lineHeight: 41, color: '#000', marginTop: 10, marginBottom: 24 }}>새 목표</Text>
         <FieldLabel>목표 이름</FieldLabel>
-        <TextInput value={draft.title} onChangeText={t => setDraft({ ...draft, title: t })} placeholder="예: 포트폴리오" style={st.input} />
-        <Text style={[type.caption, { color: colors.black, marginTop: 18, marginBottom: 8 }]}>기간</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{([['week', '일주일'], ['month', '한 달'], ['vacation', '방학'], ['year', '1년']] as [GoalPeriod, string][]).map(([k, l]) => <Pill key={k} small selected={draft.period === k} label={l} onPress={() => setDraft({ ...draft, period: k })} />)}</View>
-        {draft.period === 'vacation' ? <View style={{ marginTop: 16 }}>
-          <View style={{ flexDirection: 'row' }}><Text style={[type.caption, { flex: 1, color: colors.black }]}>몇 달 동안</Text><Text style={type.small}>{draft.months}개월</Text></View>
+        <TextInput value={draft.title} onChangeText={t => setDraft({ ...draft, title: t })} placeholder="예: 포트폴리오" placeholderTextColor="rgba(0,0,0,0.35)" style={st.input} />
+        <Text style={{ fontFamily: fonts.light, fontSize: 14, color: '#000', marginTop: 18, marginBottom: 8 }}>기간</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{([['week', '일주일'], ['month', '한 달'], ['vacation', '몇 달'], ['year', '1년']] as [GoalPeriod, string][]).map(([k, l]) => <Pill key={k} selected={draft.period === k} label={l} onPress={() => setDraft({ ...draft, period: k })} />)}</View>
+        {draft.period === 'vacation' ? <View style={{ marginTop: 32 }}>
+          <View style={{ flexDirection: 'row' }}><Text style={{ flex: 1, fontFamily: fonts.light, fontSize: 14, color: '#000' }}>몇 달 동안</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{draft.months}개월</Text></View>
           <Slider value={draft.months} min={1} max={6} step={1} onChange={v => setDraft({ ...draft, months: v })} />
         </View> : null}
-        <View style={{ marginTop: 12, marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row' }}><Text style={[type.caption, { flex: 1, color: colors.black }]}>목표 시간</Text><Text style={type.small}>{draft.hours}시간</Text></View>
+        <View style={{ marginTop: 24, marginBottom: 34 }}>
+          <View style={{ flexDirection: 'row' }}><Text style={{ flex: 1, fontFamily: fonts.light, fontSize: 14, color: '#000' }}>채울 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{draft.hours}시간</Text></View>
           <Slider value={draft.hours} min={1} max={200} step={1} onChange={v => setDraft({ ...draft, hours: v })} />
         </View>
         <Button label="저장" onPress={save} />

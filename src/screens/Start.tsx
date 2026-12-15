@@ -1,6 +1,7 @@
 // A 시작: 스플래시(도미노 연쇄 → 로고 → 메인) · 온보딩 3장
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useScreenSize } from '../lib/screen';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -58,8 +59,8 @@ export function SplashScreen() {
       {/* 메인: 도미노 4개 + 로고 + 태그라인 */}
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: logo }]}>
         <Animated.View style={{ position: 'absolute', top: '36%', flexDirection: 'row', gap: 13, opacity: sub, transform: [{ translateY: sub.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }}>
-          <View style={st.glow} />
-          {(['star', 'face', 'penguin', 'clover'] as DominoType[]).map((d, i) => <DominoArt key={d} type={d} width={63} id={`spm${i}`} />)}
+          <View pointerEvents="none" style={st.glow}><Svg width={300} height={300}><Defs><RadialGradient id="spGlow" cx="150" cy="150" r="150" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#0BD4C0" stopOpacity={0.32} /><Stop offset="1" stopColor="#0BD4C0" stopOpacity={0} /></RadialGradient></Defs><Circle cx={150} cy={150} r={150} fill="url(#spGlow)" /></Svg></View>
+          {(['star', 'face', 'penguin', 'clover'] as DominoType[]).map((d, i) => <View key={d} style={{ position: 'relative', zIndex: 1 }}><DominoArt type={d} width={63} id={`spm${i}`} /></View>)}
         </Animated.View>
         <Animated.View style={{ transform: [{ translateY: logoY }] }}><Logo width={282} color={colors.white} /></Animated.View>
         <Animated.View style={{ position: 'absolute', bottom: 64, alignItems: 'center', opacity: sub }}>
@@ -118,6 +119,6 @@ export function OnboardingScreen() {
 }
 
 const st = StyleSheet.create({
-  glow: { position: 'absolute', left: 60, top: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mint, opacity: 0.12 },
+  glow: { position: 'absolute', left: 140 - 150 + 0, top: 60 - 150, width: 300, height: 300, zIndex: 0 },
   skip: { position: 'absolute', left: 28, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
 });
