@@ -65,7 +65,18 @@ function Shell() {
 const PHONE_W = 393, PHONE_H = 852, BEZEL = 10;
 function PhoneFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
-  if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
+  if (Platform.OS !== 'web') return <>{children}</>;
+  if (width < 600) {
+    // 폰 브라우저: 주소창 때문에 화면이 852보다 작아요 → 피그마 크기(393×852) 그대로 그리고 화면에 맞게 줄여요
+    const sc = Math.min(width / PHONE_W, height / PHONE_H);
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ width: PHONE_W, height: PHONE_H, transform: [{ scale: sc }], overflow: 'hidden', backgroundColor: '#fff' }}>
+          <FrameSize.Provider value={{ width: PHONE_W, height: PHONE_H }}>{children}</FrameSize.Provider>
+        </View>
+      </View>
+    );
+  }
   // 안쪽 화면은 항상 아이폰 크기(393×852) 그대로 두고, 창이 작으면 틀 전체를 같은 비율로 줄여요
   const outerW = PHONE_W + BEZEL * 2, outerH = PHONE_H + BEZEL * 2;
   const scale = Math.min(1, (height - 32) / outerH, (width - 32) / outerW);

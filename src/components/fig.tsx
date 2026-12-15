@@ -92,12 +92,14 @@ export function GlowDot({ style }: { style?: ViewStyle }) {
 // 날짜 칸 아래 종류 막대 (분홍 = 과제, 파랑 = 수업, 검정 = 알바·기타)
 export function KindBar({ parts }: { parts: string[] }) {
   if (!parts.length) return null;
-  const segW = [15, 7, 7];
+  // 그날 일정 개수만큼 막대 조각 (첫 조각 15, 나머지 7 — 피그마 Line 1/4 길이)
+  const ps = parts.slice(0, 4);
+  const segW = ps.length === 1 ? [15] : [15, 7, 7, 7];
   let x = 0;
-  const w = parts.slice(0, 3).reduce((s, _, i) => s + (segW[i] ?? 7), 0);
+  const w = ps.reduce((s, _, i) => s + (segW[i] ?? 7), 0);
   return (
     <Svg width={w} height={5}>
-      {parts.slice(0, 3).map((c, i) => {
+      {ps.map((c, i) => {
         const sw = segW[i] ?? 7; const x0 = x; x += sw;
         return <Line key={i} x1={x0 + 2.5} y1={2.5} x2={x0 + Math.max(2.5, sw - 2.5)} y2={2.5} stroke={c} strokeWidth={5} strokeLinecap="round" />;
       })}

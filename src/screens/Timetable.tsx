@@ -38,7 +38,7 @@ export function TimetableImportScreen() {
   );
   const shot = () => navigate({ name: 'ttShot' });
   return (
-    <Screen footer={<Button label="시간표 등록 건너뛰기" onPress={() => reset({ name: 'calendar' })} />}>
+    <Screen scroll footer={<Button label="시간표 등록 건너뛰기" onPress={() => reset({ name: 'calendar' })} />}>
       <TopBar showBack={canGoBack} />
       <Hero label="TIMETABLE" title="시간표 가져오기" />
       <View style={{ gap: 22, marginTop: 40 }}>

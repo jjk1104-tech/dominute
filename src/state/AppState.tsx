@@ -115,7 +115,7 @@ function useAppValue() {
   const fmt = (h: number) => (Math.round(h * 2) / 2).toString();
 
   const removedDemo = useRef<ScheduleEvent | undefined>(undefined);
-  const submitEvent = useCallback((e: Omit<ScheduleEvent, 'id'>) => {
+  const submitEvent = useCallback((e: Omit<ScheduleEvent, 'id'>, opt?: { replaceId?: string }) => {
     const ev: ScheduleEvent = { ...e, id: newId() };
     if (ev.allDay || ev.kind === 'assignment' || !ev.start) {
       setEvents(es => [...es, ev]); back();
@@ -123,7 +123,7 @@ function useAppValue() {
       return;
     }
     // 발표용 데모: 달력은 피그마처럼 '친구 약속이 들어간 상태'로 시작하고, 같은 약속을 다시 넣으면 넣기 전 기준으로 미리 보여줘요
-    const dup = demo ? events.find(x => x.title === ev.title && x.start === ev.start && x.end === ev.end) : undefined;
+    const dup = opt?.replaceId ? events.find(x => x.id === opt.replaceId) : demo ? events.find(x => x.title === ev.title && x.start === ev.start && x.end === ev.end) : undefined;
     const base = dup ? events.filter(x => x !== dup) : events;
     if (dup) { setEvents(base); removedDemo.current = dup; }
     const preview = previewAdd(ev, base, settings, now, pace);
@@ -139,6 +139,15 @@ function useAppValue() {
     setPending({ event: ev, preview, alt, options: buildOptions(preview.main.task, ev, alt) });
     navigate({ name: 'checking' });
   }, [events, settings, now, pace, back, reset, navigate, showToast, demo]);
+
+  // 하루·오늘 화면 '대안 보기': 위험을 만든 마지막 일정(마감 전 옮길 수 있는 일정)을 기준으로 연쇄 경고부터 보여줘요
+  const reviewDanger = useCallback((taskId: string) => {
+    const st = statuses.find(x => x.task.id === taskId);
+    const culprit = st ? [...events].filter(x => x.start && x.kind !== 'class' && x.kind !== 'assignment' && x.importance === 'flexible' && x.start >= now && x.start < st.task.deadline!).sort((a, b) => (a.kind === 'appointment' ? 0 : 1) - (b.kind === 'appointment' ? 0 : 1) || b.start!.localeCompare(a.start!))[0] : undefined;
+    if (!culprit) { navigate({ name: 'detail', id: taskId }); return; }
+    const { id, ...rest } = culprit;
+    submitEvent(rest, { replaceId: id });
+  }, [statuses, events, now, navigate, submitEvent]);
 
   const applyOption = useCallback((opt: AltOption, override?: ScheduleEvent) => {
     if (!pending) return;
@@ -197,7 +206,7 @@ function useAppValue() {
   }, [today]);
 
   return {
-    ready, demo, enterDemo, now, today, route: stack[stack.length - 1], canGoBack: stack.length > 1,
+    ready, demo, enterDemo, now, today, reviewDanger, route: stack[stack.length - 1], canGoBack: stack.length > 1,
     navigate, back, reset, events, settings, setSettings, goals, setGoals, pace, setPace, chains, onboarded, finishOnboarding, setOnboarded,
     statuses, calMode, setCalMode, pending, applied, toast, showToast, parsed, setParsed,
     submitEvent, applyOption, applyCustom, forceAdd, cancelPending, undoApplied, updateEvent, deleteEvent, completeTask, registerClasses, setEvents,

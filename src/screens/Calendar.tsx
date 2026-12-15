@@ -182,6 +182,8 @@ export function CalendarScreen() {
 
 // 한 달 (219:318)
 function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: number; risks: Record<string, Risk>; onPrev: () => void; onNext: () => void; onPick: (d: string) => void }) {
+  const [pick, setPick] = useState<null | 'danger' | 'all' | 'tight'>(null);
+  const onStat = (k: 'danger' | 'all' | 'tight') => setPick(pick === k ? null : k);
   const { events, statuses, today, navigate } = useApp();
   const n = daysInMonth(y, m); const first = firstWeekday(y, m);
   const cells: (number | 0)[] = [...Array(first).fill(0), ...Array.from({ length: n }, (_, k) => k + 1)];
@@ -207,10 +209,8 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
               if (!d) return <View key={c} style={{ width: 38, height: 57, marginRight: c === 6 ? 0 : 10 }} />;
               const date = ymd(y, m, d); const isT = date === today; const risk = risks[date];
               const evs = eventsOn(events, date); const has = evs.length > 0;
-              const parts: string[] = [];
-              if (evs.some(e => e.kind === 'assignment')) parts.push(colors.magenta);
-              if (evs.some(e => e.kind === 'class')) parts.push(colors.blue);
-              if (evs.some(e => e.kind === 'work' || e.kind === 'appointment')) parts.push(colors.black);
+              // 그날 있는 일정 수만큼 색 막대 (과제·마감 = 분홍, 수업 = 파랑, 그 밖 = 검정)
+              const parts: string[] = evs.map(e => (e.kind === 'assignment' ? colors.magenta : e.kind === 'class' ? colors.blue : colors.black));
               const bg = isT ? '#111111' : has || risk ? '#EAEAEA' : '#FFFFFF';
               let mark: React.ReactNode = null; let numColor = '#000';
               if (isT) { mark = <View style={[st.dot25, { backgroundColor: colors.mint }]} />; numColor = '#000'; }
@@ -223,7 +223,7 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
                   <View style={{ position: 'absolute', left: 6, top: 4, width: 25, height: 25, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: F.interM, fontSize: 12, color: numColor }}>{d}</Text>
                   </View>
-                  {parts.length >= 2 ? <View style={{ position: 'absolute', left: 8, top: 46 }}><KindBar parts={parts} /></View> : null}
+                  {parts.length ? <View style={{ position: 'absolute', left: 8, top: 46 }}><KindBar parts={parts} /></View> : null}
                 </Pressable>
               );
             })}
@@ -233,13 +233,39 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
       <HLine mt={18} />
       {/* 위험 · 마감 · 빠듯 */}
       <View style={{ flexDirection: 'row', marginTop: 14 }}>
-        <Stat n={count('danger')} label="위험" en="Danger" big color={colors.magenta} />
-        <Stat n={statuses.length} label="마감" en="Deadline" />
-        <Stat n={count('tight')} label="빠듯" en="Tight" last />
+        <Stat n={count('danger')} label="위험" en="Danger" big color={colors.magenta} onPress={() => onStat('danger')} />
+        <Stat n={statuses.length} label="마감" en="Deadline" onPress={() => onStat('all')} />
+        <Stat n={count('tight')} label="빠듯" en="Tight" last onPress={() => onStat('tight')} />
         <GlowDot style={{ position: 'absolute', left: 102, top: 30 }} />
         <GlowDot style={{ position: 'absolute', left: 217, top: 30 }} />
       </View>
-      {upcoming.length ? (
+      {pick ? (() => {
+        const list = statuses.filter(x => (pick === 'all' ? true : x.risk === pick)).sort((a, b) => a.task.deadline!.localeCompare(b.task.deadline!));
+        const red = pick === 'danger'; const fg = red ? '#fff' : '#000';
+        const tagOf = (r: Risk) => (r === 'danger' ? '위험' : r === 'tight' ? '빠듯' : '안정');
+        return (
+          <View style={[st.upcoming, red && { backgroundColor: colors.magenta }]}>
+            <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: fg }}>{pick === 'danger' ? '위험한 마감' : pick === 'tight' ? '빠듯한 마감' : '모든 마감'}</Text>
+            {list.length ? list.map((s2, i) => {
+              const short = s2.needed - s2.remaining; const dd = Math.round((toHours(dateOf(s2.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
+              return (
+                <Pressable key={s2.task.id} onPress={() => navigate({ name: 'detail', id: s2.task.id })}>
+                  {i ? <View style={{ height: 0.5, backgroundColor: red ? 'rgba(255,255,255,0.8)' : '#111', marginTop: 20 }} /> : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20 }}>
+                    <Text style={{ width: 64, fontFamily: F.interL, fontSize: 14, color: fg }}>{dotDate(s2.task.deadline!)}</Text>
+                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.inter, fontSize: 15, color: fg }}>{s2.task.title}</Text>
+                    {pick === 'all' ? <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: s2.risk === 'danger' ? colors.magenta : fg, marginRight: 10 }}>{tagOf(s2.risk)}</Text> : null}
+                    <Text style={{ fontFamily: F.suit, fontSize: 14, color: fg }}>{short > 0.05 ? `-${fmtH(short)}h` : dd <= 0 ? 'D-day' : `D-${dd}`}</Text>
+                  </View>
+                </Pressable>
+              );
+            }) : <Text style={{ fontFamily: F.suit, fontSize: 14, color: fg, marginTop: 20 }}>{pick === 'danger' ? '위험한 마감이 없어요' : pick === 'tight' ? '빠듯한 마감이 없어요' : '마감이 없어요'}</Text>}
+            <Pressable onPress={() => setPick(null)} style={{ alignSelf: 'flex-start', marginTop: 22, height: 29, paddingHorizontal: 13, borderRadius: 14.5, backgroundColor: red ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.55)', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: F.suitM, fontSize: 13, color: fg }}>×  닫기</Text>
+            </Pressable>
+          </View>
+        );
+      })() : upcoming.length ? (
         <View style={st.upcoming}>
           <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: '#000' }}>다가오는 마감</Text>
           {upcoming.map((s, i) => {
@@ -261,15 +287,15 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
     </View>
   );
 }
-function Stat({ n, label, en, big, color, last }: { n: number; label: string; en: string; big?: boolean; color?: string; last?: boolean }) {
+function Stat({ n, label, en, big, color, last, onPress }: { n: number; label: string; en: string; big?: boolean; color?: string; last?: boolean; onPress?: () => void }) {
   return (
-    <View style={[st.stat, figShadow.card, { marginRight: last ? 0 : 10 }]}>
+    <Pressable onPress={onPress} accessibilityLabel={`${label} 일정 보기`} style={[st.stat, figShadow.card, { marginRight: last ? 0 : 10 }]}>
       <Text style={{ fontFamily: F.pSB, fontSize: big ? 25 : 20, lineHeight: big ? 29 : 24, color: color ?? '#111', marginTop: big ? 0 : 3 }}>{n}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
         <Text style={{ fontFamily: F.suit, fontSize: 14, color: '#000' }}>{label}</Text>
         <Text style={{ fontFamily: F.suitL, fontSize: 10, color: '#9B9B9B', marginLeft: 4 }}>{en}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -435,7 +461,7 @@ function YearView({ y, setY, onPick, onThisMonth }: { y: number; setY: (y: numbe
 
 // ───────── 오늘 탭 (238:8475) · 빈 날 (238:8871) ─────────
 export function TodayScreen() {
-  const { today, now, events, statuses, navigate, reset, setCalMode } = useApp();
+  const { today, now, events, statuses, navigate, reset, setCalMode, reviewDanger } = useApp();
   const top = useTop();
   const [dial, setDial] = useState(false);
   const list = eventsOn(events, today).filter(e => !e.allDay);
@@ -473,7 +499,7 @@ export function TodayScreen() {
                 <Text style={{ fontFamily: F.suitM, fontSize: 15, color: '#000' }}>{WD[info(danger.task.deadline!).wd]}요일 {danger.task.title}</Text>
                 <Text style={{ fontFamily: F.suit, fontSize: 14, color: colors.magenta, marginTop: 4 }}>{fmtH(danger.needed - danger.remaining)}시간이 부족해요!</Text>
               </View>
-              <Pressable onPress={() => navigate({ name: 'day', date: dateOf(danger.task.deadline!) })} style={[st.altBtn, figShadow.soft]}><Text style={{ fontFamily: F.suitM, fontSize: 14, color: '#fff' }}>대안 보기</Text></Pressable>
+              <Pressable onPress={() => reviewDanger(danger.task.id)} style={[st.altBtn, figShadow.soft]}><Text style={{ fontFamily: F.suitM, fontSize: 14, color: '#fff' }}>대안 보기</Text></Pressable>
             </View>
           ) : null}
           <View style={[st.todayCard, figShadow.row]}>
@@ -519,7 +545,7 @@ function EmptyDay({ onAdd }: { onAdd: () => void }) {
 
 // ───────── 하루 (229:1550 / 229:1793) ─────────
 export function DayScreen({ date }: { date: string }) {
-  const { events, statuses, navigate, reset, back, today, now } = useApp();
+  const { events, statuses, navigate, reset, back, today, now, reviewDanger } = useApp();
   const top = useTop();
   const list = eventsOn(events, date);
   const ss = statuses.filter(s => dateOf(s.task.deadline!) === date);
@@ -592,7 +618,7 @@ export function DayScreen({ date }: { date: string }) {
       </ScrollView>
       <View style={{ position: 'absolute', left: 28, right: 28, bottom: 34 }}>
         {danger ? (
-          <Pressable onPress={() => navigate({ name: 'detail', id: danger.task.id })} style={[st.blackBtn, figShadow.soft]}><Text style={{ fontFamily: F.dreamM, fontSize: 15, color: '#fff' }}>대안 보기</Text></Pressable>
+          <Pressable onPress={() => reviewDanger(danger.task.id)} style={[st.blackBtn, figShadow.soft]}><Text style={{ fontFamily: F.dreamM, fontSize: 15, color: '#fff' }}>대안 보기</Text></Pressable>
         ) : (
           <Pressable onPress={() => navigate({ name: 'add', date })} style={[st.blackBtn, figShadow.soft]}><Text style={{ fontFamily: F.dreamM, fontSize: 15, color: '#fff' }}>이 날에 일정 추가</Text></Pressable>
         )}

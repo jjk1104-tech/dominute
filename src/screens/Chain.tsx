@@ -212,7 +212,8 @@ export function AlternativesScreen() {
 
 // ── 직접 조정하기 (237:4904) ──
 export function AdjustScreen() {
-  const { pending, settings, now, pace, events, applyCustom, navigate } = useApp();
+  const { pending, settings, now, pace, events, applyCustom, navigate, updateEvent } = useApp();
+  const [impTab, setImpTab] = useState<'flexible' | 'must'>('flexible');
   const ev = pending?.event;
   const m0 = pending?.preview.main;
   const [len, setLen] = useState(ev?.start && ev.end ? toHours(ev.end) - toHours(ev.start) : 2);
@@ -222,7 +223,8 @@ export function AdjustScreen() {
   const m = m0;
   const changed = { ...ev, start: `${day}T${timeOf(ev.start)}`, end: fromHours(toHours(`${day}T${timeOf(ev.start)}`) + len) };
   // 마감 전 옮길 수 있는 일정 (꼭이 아닌 것)
-  const movable = events.filter(e => e.start && e.importance === 'flexible' && e.kind !== 'assignment' && e.start >= now && e.start < m.task.deadline!).slice(0, 3);
+  const before = events.filter(e => e.start && e.kind !== 'assignment' && e.kind !== 'class' && e.id !== ev.id && e.start >= now && e.start < m.task.deadline!);
+  const movable = before.filter(e => e.importance === impTab).slice(0, 4);
   const after = events.map(e => (moved[e.id] && e.start ? { ...e, start: fromHours(toHours(e.start) + 24 * 3), end: e.end ? fromHours(toHours(e.end) + 24 * 3) : e.end } : e));
   const rem = breakdownFor(m.task, [...after, changed], settings, now, pace).remaining;
   const short = m.needed - rem;
@@ -232,8 +234,12 @@ export function AdjustScreen() {
       <View style={{ paddingLeft: 6 }}>
         <Hero label="ADJUST" title="직접 조정하기" style={{ marginBottom: 0, marginLeft: -2 }} />
         <Text style={[T.light14, { marginTop: 15 }]}>바꾸는 즉시 다시 계산해요</Text>
+        {/* 중요도 탭: 마감 전 일정을 '옮길 수 있음 / 꼭'으로 나눠 보고 바꿔요 */}
+        <View style={{ flexDirection: 'row', gap: 9, marginTop: 22 }}>
+          {([['flexible', '옮길 수 있음'], ['must', '꼭']] as const).map(([k, l]) => <Pill key={k} label={`${l} ${before.filter(e => e.importance === k).length}`} selected={impTab === k} onPress={() => setImpTab(k)} />)}
+        </View>
       </View>
-      <View style={[st.adjCard, CARD, short <= 0.05 && { backgroundColor: colors.blue }]}>
+      <View style={[st.adjCard, CARD, { marginTop: 28 }, short <= 0.05 && { backgroundColor: colors.blue }]}>
         <Text style={[T.p20, { color: '#fff' }]}>{short > 0.05 ? `${fmtH(short)}시간 부족해요` : '이제 괜찮아요'}</Text>
         <Text style={[T.light14, { color: '#fff', marginTop: 14 }]}>{m.task.title} 마감까지 쓸 수 있는 {fmtH(rem)}시간</Text>
       </View>
@@ -245,8 +251,9 @@ export function AdjustScreen() {
         </View>
         <View style={{ marginTop: 26, flexDirection: 'row' }}><Text style={[T.light14, { flex: 1 }]}>{m.task.title} 필요한 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{fmtH(m.needed)}시간</Text></View>
         <View style={{ marginTop: 12, height: 7, borderRadius: 3.5, backgroundColor: '#E2E2E2' }}><View style={{ width: `${Math.min(100, (m.needed / Math.max(m.needed, rem, 1)) * 100)}%`, height: 7, borderRadius: 3.5, backgroundColor: colors.mint }} /></View>
-        {movable.length ? <>
-          <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#000', marginTop: 56, marginLeft: -2 }}>마감 전 일정 옮기기</Text>
+        <>
+          <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#000', marginTop: 56, marginLeft: -2 }}>{impTab === 'flexible' ? '마감 전 일정 옮기기' : "마감 전 '꼭' 일정"}</Text>
+          {!movable.length ? <Text style={[T.light14, { marginTop: 14, color: 'rgba(0,0,0,0.5)' }]}>{impTab === 'flexible' ? '옮길 수 있는 일정이 없어요' : "'꼭' 일정이 없어요"}</Text> : null}
           {movable.map((e, i) => {
             const on = !!moved[e.id];
             return (
@@ -256,13 +263,16 @@ export function AdjustScreen() {
                     <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: on ? 'rgba(0,0,0,0.5)' : '#000' }}>{e.title}</Text>
                     <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: '#000', marginTop: 7 }}>{on ? `> ${dotDate(addDays(dateOf(e.start!), 3))} (${wdKo(addDays(dateOf(e.start!), 3))}) ${timeOf(e.start!)}로 옮겨요` : `${dotDate(e.start!)} (${wdKo(e.start!)}) ${timeOf(e.start!)}-${timeOf(e.end!)}`}</Text>
                   </View>
-                  <Pill small={false} label={on ? '옮김' : '마감 뒤로'} selected={on} onPress={() => setMoved({ ...moved, [e.id]: !on })} />
+                  {impTab === 'flexible' ? <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <Pill label={on ? '옮김' : '마감 뒤로'} selected={on} onPress={() => setMoved({ ...moved, [e.id]: !on })} />
+                    <Pressable onPress={() => updateEvent({ ...e, importance: 'must' })} hitSlop={6}><Text style={{ fontFamily: fonts.regular, fontSize: 12, color: '#6A6A74', textDecorationLine: 'underline' }}>꼭으로 바꾸기</Text></Pressable>
+                  </View> : <Pill label="옮길 수 있게" onPress={() => updateEvent({ ...e, importance: 'flexible' })} />}
                 </View>
                 {i < movable.length - 1 ? <View style={{ height: 0.5, backgroundColor: 'rgba(0,0,0,0.3)' }} /> : null}
               </View>
             );
           })}
-        </> : null}
+        </>
       </View>
     </Screen>
   );

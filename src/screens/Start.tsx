@@ -40,8 +40,10 @@ export function SplashScreen() {
       .start(() => setDone(true));
   }, []);
   const I = (arr: number[]) => p.interpolate({ inputRange: IN, outputRange: arr });
+  // 카메라·도미노는 SP-05 자세에 먼저(5.6) 도착 → 그 자리에서 마지막 도미노 클로버와 로고 클로버가 겹치며 바뀌어요
+  const IN2 = [0, 1, 2, 3, 4, 5, 5.6, 6, 7];
+  const J = (arr: number[]) => p.interpolate({ inputRange: IN2, outputRange: [...arr.slice(0, 7), arr[6], arr[7]] });
   const go = () => reset(onboarded ? { name: 'calendar' } : { name: 'onboarding' });
-  const k = I(KF.k);
   return (
     <Pressable style={{ flex: 1, backgroundColor: colors.black, overflow: 'hidden' }} onPress={done && ready ? go : undefined} accessibilityLabel="화면을 눌러 시작">
       {/* SP-06 민트 빛 (c 197,340 · 180) */}
@@ -49,19 +51,19 @@ export function SplashScreen() {
         <Svg width={300} height={300}><Defs><RadialGradient id="spGlow2" cx="150" cy="150" r="150" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#0BD4C0" stopOpacity={0.35} /><Stop offset="0.6" stopColor="#0BD4C0" stopOpacity={0.12} /><Stop offset="1" stopColor="#0BD4C0" stopOpacity={0} /></RadialGradient></Defs><Circle cx={150} cy={150} r={150} fill="url(#spGlow2)" /></Svg>
       </Animated.View>
       {/* World: 도미노 4개 (카메라 이동·확대) */}
-      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: 720, height: 208, transformOrigin: '0px 0px', transform: [{ translateX: I(KF.wx) }, { translateY: I(KF.wy) }, { scale: k }] } as any}>
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: 720, height: 208, transformOrigin: '0px 0px', transform: [{ translateX: J(KF.wx) }, { translateY: J(KF.wy) }, { scale: J(KF.k) }] } as any}>
         {KF.d.map((d, i) => {
           const big = i === 3; const w = big ? 56 : 51, h = big ? 105 : 96;
           const sc = p.interpolate({ inputRange: [0, 6, 7], outputRange: [1, 1, d.s] });
           return (
-            <Animated.View key={i} style={{ position: 'absolute', left: Animated.subtract(I(d.cx), w / 2) as any, top: Animated.subtract(I(d.cy), h / 2) as any, width: w, height: h, opacity: I(KF.dOp), transform: [{ rotate: p.interpolate({ inputRange: IN, outputRange: d.rot.map(r => `${-r}deg`) }) }, { scale: sc }] }}>
+            <Animated.View key={i} style={{ position: 'absolute', left: Animated.subtract(J(d.cx), w / 2) as any, top: Animated.subtract(J(d.cy), h / 2) as any, width: w, height: h, opacity: p.interpolate({ inputRange: i === 3 ? [0, 5.62, 5.95, 6, 6.6, 7] : [0, 5, 5.35, 6, 6.6, 7], outputRange: [1, 1, 0, 0, 0, 1] }), transform: [{ rotate: p.interpolate({ inputRange: IN2, outputRange: [...d.rot.slice(0, 7), d.rot[6], d.rot[7]].map(r => `${-r}deg`) }) }, { scale: sc }] }}>
               <DominoArt type={SPLASH[i]} width={w} id={`spk${i}`} />
             </Animated.View>
           );
         })}
       </Animated.View>
       {/* 로고 (SP-05 가운데 → SP-06 아래로) */}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: Animated.subtract(I(KF.logoY), 25) as any, opacity: I(KF.logoOp), transform: [{ scale: p.interpolate({ inputRange: [0, 6, 7], outputRange: [1, 1, 282 / 328] }) }] }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: Animated.subtract(I(KF.logoY), 25) as any, opacity: p.interpolate({ inputRange: [0, 5.6, 5.92, 7], outputRange: [0, 0, 1, 1] }), transform: [{ scale: p.interpolate({ inputRange: [0, 6, 7], outputRange: [1, 1, 282 / 328] }) }] }}>
         <Logo width={328} color={colors.white} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 704, alignItems: 'center', opacity: I(KF.subOp) }}>
