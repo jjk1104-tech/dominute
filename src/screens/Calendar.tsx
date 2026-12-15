@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BottomTab } from '../components/BottomTab';
 import { CloverPlus, DangerStar8, EmptyMid, EmptySide, figShadow, GlowDot, GrayOrb, KindBar, MintClover, SelectedOrb, TightStar4, ViewOrb } from '../components/fig';
 import { colors, fonts } from '../theme';
@@ -89,13 +89,22 @@ function Dial({ onClose, onPick }: { onClose: () => void; onPick: (m: CalMode) =
   const rot = tilt.interpolate({ inputRange: [-16, 16], outputRange: ['16deg', '-16deg'] });
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 40 }]} {...pan.panHandlers}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(248,251,252,0.88)' }, Platform.OS === 'web' ? ({ backdropFilter: 'blur(6px)' } as any) : null]} onPress={onClose} />
-      {/* 오른쪽 민트 링 (지름 744, 가운데 x=650) */}
-      <Svg pointerEvents="none" width={393} height={852} style={StyleSheet.absoluteFill}>
-        <Defs><LinearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#A8FFF6" stopOpacity={0.15} /><Stop offset="0.5" stopColor="#009DB1" stopOpacity={1} /><Stop offset="1" stopColor="#A8FFF6" stopOpacity={0.15} /></LinearGradient></Defs>
-        <Circle cx={650} cy={cy - 2} r={372} stroke="#8DFFF4" strokeOpacity={0.5} strokeWidth={6} fill="none" />
-        <Circle cx={650} cy={cy - 2} r={372} stroke="url(#ring)" strokeWidth={2} fill="none" />
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(248,251,252,0.92)' }, Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as any) : null]} onPress={onClose} />
+      {/* 오른쪽 민트 링 — 피그마 wheel/ring: 지름 744, 가운데 (650, 436), 화면 안쪽 호만 보이고 위아래 끝은 흐려져요 */}
+      <Svg pointerEvents="none" width={393} height={852} viewBox="0 0 393 852" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <LinearGradient id="ringG" x1="0" y1={cy - 262} x2="0" y2={cy + 262} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor="#A8FFF6" stopOpacity={0} /><Stop offset="0.3" stopColor="#009DB1" stopOpacity={1} /><Stop offset="0.7" stopColor="#009DB1" stopOpacity={1} /><Stop offset="1" stopColor="#A8FFF6" stopOpacity={0} />
+          </LinearGradient>
+          <LinearGradient id="ringGlow" x1="0" y1={cy - 262} x2="0" y2={cy + 262} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor="#8DFFF4" stopOpacity={0} /><Stop offset="0.3" stopColor="#8DFFF4" stopOpacity={0.55} /><Stop offset="0.7" stopColor="#8DFFF4" stopOpacity={0.55} /><Stop offset="1" stopColor="#8DFFF4" stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Path d={`M 382.4 ${cy - 260.4} A 372 372 0 0 0 382.4 ${cy + 256.4}`} stroke="url(#ringGlow)" strokeWidth={7} fill="none" />
+        <Path d={`M 382.4 ${cy - 260.4} A 372 372 0 0 0 382.4 ${cy + 256.4}`} stroke="url(#ringG)" strokeWidth={1.6} fill="none" />
       </Svg>
+      {/* 위 구슬은 흐림 위에 그대로 (피그마 Group 31) */}
+      <Pressable onPress={onClose} style={{ position: 'absolute', left: 322, top: top - 8 }} accessibilityLabel="닫기"><ViewOrb size={55} /></Pressable>
       {MODES.map((x, i) => {
         const d = i - p; const ad = Math.abs(d);
         const yC = cy + d * 90 + (d > 1 ? (d - 1) * -4 : 0);
@@ -114,7 +123,7 @@ function Dial({ onClose, onPick }: { onClose: () => void; onPick: (m: CalMode) =
             {smallOp > 0.01 && ad < 2.6 ? (
               <Animated.View style={{ position: 'absolute', left: xs, top: yC - 11, opacity: smallOp * (far ? 0.5 : 1), flexDirection: 'row', alignItems: 'center', transform: [{ rotate: rot }] }}>
                 <Pressable onPress={() => onPick(x.m)} style={{ flexDirection: 'row', alignItems: 'center' }} hitSlop={8}>
-                  <View style={{ opacity: far ? 0.5 : 0.99 }}><GrayOrb size={far ? 20 : 22} /></View>
+                  <View style={{ opacity: far ? 0.25 : 0.49 }}><GrayOrb size={far ? 20 : 22} /></View>
                   <Text style={{ marginLeft: far ? 6 : 9, fontFamily: F.suitM, fontSize: far ? 14 : 15, color: '#6A6A74', opacity: far ? 0.45 : 0.9 }}>{x.label}</Text>
                 </Pressable>
               </Animated.View>
