@@ -161,6 +161,7 @@ export function CalendarScreen() {
   const [ym, setYm] = useState({ y: t.y, m: t.m });
   const [dial, setDial] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | undefined>(undefined);
   const risks = useMemo(() => riskByDate(statuses), [statuses]);
   const moveMonth = (d: number) => { let m = ym.m + d, y = ym.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } setYm({ y, m }); };
   const pick = (m: CalMode) => { setDial(false); if (m === 'day') { reset([{ name: 'calendar' }, { name: 'day', date: today }]); return; } setCalMode(m); };
@@ -169,7 +170,7 @@ export function CalendarScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: top + 35, paddingHorizontal: 29, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {calMode === 'year' ? <YearView y={ym.y} setY={y => setYm({ ...ym, y })} onPick={m => { setYm({ y: ym.y, m }); setCalMode('month'); }} onThisMonth={() => { setYm({ y: t.y, m: t.m }); setCalMode('month'); }} />
           : calMode === 'week' ? <WeekView onPick={d => setSheet(d)} />
-          : <MonthView y={ym.y} m={ym.m} risks={risks} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} onPick={d => setSheet(d)} />}
+          : <MonthView y={ym.y} m={ym.m} risks={risks} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} onPick={d => { setSel(d); setSheet(d); }} selected={sel} />}
       </ScrollView>
       <TopFade onOrb={() => setDial(true)} />
       <OrbHint />
@@ -181,7 +182,7 @@ export function CalendarScreen() {
 }
 
 // 한 달 (219:318)
-function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: number; risks: Record<string, Risk>; onPrev: () => void; onNext: () => void; onPick: (d: string) => void }) {
+function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: number; m: number; risks: Record<string, Risk>; onPrev: () => void; onNext: () => void; onPick: (d: string) => void; selected?: string }) {
   const [pick, setPick] = useState<null | 'danger' | 'all' | 'tight'>(null);
   const onStat = (k: 'danger' | 'all' | 'tight') => setPick(pick === k ? null : k);
   const { events, statuses, today, navigate } = useApp();
@@ -207,13 +208,17 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
           <View key={r} style={{ flexDirection: 'row', marginBottom: r === rows - 1 ? 0 : 8 }}>
             {cells.slice(r * 7, r * 7 + 7).map((d, c) => {
               if (!d) return <View key={c} style={{ width: 38, height: 57, marginRight: c === 6 ? 0 : 10 }} />;
-              const date = ymd(y, m, d); const isT = date === today; const risk = risks[date];
+              const date = ymd(y, m, d); const risk = risks[date];
+              // 누른 날이 선택돼요 (처음엔 오늘). 선택 = 검정 칸 · 기호 없으면 민트 원 · 빠듯 별은 흰색 · 글자는 검정
+              const isT = date === (selected ?? today);
               const evs = eventsOn(events, date); const has = evs.length > 0;
               // 그날 있는 일정 수만큼 색 막대 (과제·마감 = 분홍, 수업 = 파랑, 그 밖 = 검정)
-              const parts: string[] = evs.map(e => (e.kind === 'assignment' ? colors.magenta : e.kind === 'class' ? colors.blue : colors.black));
+              const parts: string[] = evs.map(e => (e.kind === 'assignment' ? colors.magenta : e.kind === 'class' ? colors.blue : colors.black)).map(c => (c === colors.black && date === (selected ?? today) ? '#FFFFFF' : c));
               const bg = isT ? '#111111' : has || risk ? '#EAEAEA' : '#FFFFFF';
               let mark: React.ReactNode = null; let numColor = '#000';
-              if (isT) { mark = <View style={[st.dot25, { backgroundColor: colors.mint }]} />; numColor = '#000'; }
+              if (isT && risk === 'danger') { mark = <View style={{ position: 'absolute', left: 3, top: 1 }}><DangerStar8 size={32} /></View>; numColor = '#000'; }
+              else if (isT && risk === 'tight') { mark = <View style={{ position: 'absolute', left: 6.5, top: 4 }}><TightStar4 size={24} color="#FFFFFF" /></View>; numColor = '#000'; }
+              else if (isT) { mark = <View style={[st.dot25, { backgroundColor: colors.mint }]} />; numColor = '#000'; }
               else if (risk === 'danger') { mark = <View style={{ position: 'absolute', left: 3, top: 1 }}><DangerStar8 size={32} /></View>; numColor = '#fff'; }
               else if (risk === 'tight') { mark = <View style={{ position: 'absolute', left: 6.5, top: 4 }}><TightStar4 size={24} /></View>; numColor = '#fff'; }
               else if (has) { mark = <View style={[st.dot25, { backgroundColor: colors.blue }]} />; numColor = '#fff'; }
