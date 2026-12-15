@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTab } from '../components/BottomTab';
-import { Button, Card, Divider, Pill, Row, Rows, Screen, Section, Stepper, TextLink, Toggle, TopBar , useTopInset } from '../components/ui';
+import { Button, Card, Divider, Pill, Row, Rows, Screen, Section, Slider, Stepper, TextLink, Toggle, TopBar , useTopInset } from '../components/ui';
 import { DangerStar, TightStar } from '../components/icons';
 import { DominoArt, DominoType } from '../components/Domino';
 import { colors, fonts, type } from '../theme';
@@ -131,3 +131,86 @@ export function SettingDetailScreen({ k }: { k: string }) {
     </Screen>
   );
 }
+
+// ── S-01 MY DAY · 나의 하루를 알려주세요 (450:1885) — 온보딩 다음, 시간표 가져오기 전에 한 번 ──
+const hm = (h: number) => { const x = ((h % 24) + 24) % 24; return `${String(Math.floor(x)).padStart(2, '0')}:${x % 1 ? '30' : '00'}`; };
+const hOf = (s: string) => Number(s.slice(0, 2)) + Number(s.slice(3, 5)) / 60;
+const AVG = { wake: 8, bed: 25, cap: 6, buffer: 3 } as const;
+type MyKey = keyof typeof AVG;
+export function MyDayScreen() {
+  const { settings, setSettings, events, reset, navigate, canGoBack, back } = useApp();
+  const top = useTopInset();
+  const [v, setV] = useState({ wake: hOf(settings.wake), bed: hOf(settings.bed) < 12 ? hOf(settings.bed) + 24 : hOf(settings.bed), cap: settings.workCap, buffer: settings.bufferHours });
+  const [avg, setAvg] = useState<Record<MyKey, boolean>>({ wake: false, bed: false, cap: false, buffer: false });
+  const set = (k: MyKey, x: number) => { setV(p => ({ ...p, [k]: x })); setAvg(a => ({ ...a, [k]: false })); };
+  const useAvg = (k: MyKey) => { setV(p => ({ ...p, [k]: AVG[k] })); setAvg(a => ({ ...a, [k]: true })); };
+  const sleep = Math.max(0, (v.wake + 24 - v.bed) % 24 || 0);
+  // 하루 평균 수업 시간 (등록된 수업 기준, 일주일 나누기 7)
+  const cls = events.filter(e => e.kind === 'class' && e.start && e.end);
+  const weeks = Math.max(1, new Set(cls.map(e => e.start!.slice(0, 8) + Math.floor(Number(e.start!.slice(8, 10)) / 7))).size);
+  const classPerDay = cls.reduce((s, e) => s + (hOf(e.end!.slice(11, 16)) - hOf(e.start!.slice(11, 16))), 0) / (7 * weeks);
+  const free = Math.max(0, Math.min(v.cap, 24 - sleep - v.buffer - classPerDay));
+  const ext = settings.calendarConnected ? events.filter(e => e.kind !== 'class').length : 0;
+  const start = () => {
+    setSettings({ ...settings, wake: hm(v.wake), bed: hm(v.bed), sleepHours: sleep, workCap: v.cap, bufferHours: v.buffer });
+    reset({ name: 'ttImport' });
+  };
+  const Lbl = ({ t }: { t: string }) => <Text style={{ fontFamily: fonts.light, fontSize: 15, lineHeight: 19, color: '#000', flex: 1 }}>{t}</Text>;
+  const Val = ({ t }: { t: string }) => <Text style={{ fontFamily: fonts.medium, fontSize: 20, lineHeight: 25, color: '#000' }}>{t}</Text>;
+  const Ends = ({ a, b }: { a: string; b: string }) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -6 }}><Text style={my.end}>{a}</Text><Text style={my.end}>{b}</Text></View>;
+  const Unsure = ({ k }: { k: MyKey }) => avg[k]
+    ? <View style={[my.chip, { borderColor: colors.blue, backgroundColor: '#F6F8F8', width: 157 }, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.blue }}>✓ 평균값으로 계산 중</Text></View>
+    : <Pressable onPress={() => useAvg(k)} style={[my.chip, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000' }}>잘 모르겠어요</Text></Pressable>;
+  const Line = () => <View style={{ height: 1, backgroundColor: 'rgba(0,0,0,0.2)' }} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 28, paddingTop: top, paddingBottom: 39 }} showsVerticalScrollIndicator={false}>
+        <TopBar onBack={canGoBack ? back : () => navigate({ name: 'onboarding' })} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, letterSpacing: 1.12, color: '#000', marginTop: 0, marginLeft: 1 }}>MY DAY</Text>
+        <Text style={{ fontFamily: fonts.num, fontSize: 42.4, lineHeight: 50, color: '#000', marginTop: 8, marginLeft: 1 }}>나의 하루를{'\n'}알려주세요</Text>
+        <Text style={{ fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: 'rgba(0,0,0,0.5)', marginTop: 7, marginLeft: 1 }}>막대를 끌어서 맞춰 주세요</Text>
+        {/* 일어나는 시간 (y310) */}
+        <View style={{ marginTop: 50, flexDirection: 'row', alignItems: 'center' }}><Lbl t="일어나는 시간" /><Val t={hm(v.wake)} /></View>
+        <View style={{ marginTop: 5 }}><Slider value={v.wake} min={0} max={23.5} onChange={x => set('wake', x)} /></View>
+        <Ends a="00:00" b="23:30" />
+        <View style={{ marginTop: 9 }}><Unsure k="wake" /></View>
+        <View style={{ marginTop: 15 }}><Line /></View>
+        {/* 잠드는 시간 (y462) */}
+        <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'center' }}><Lbl t="잠드는 시간" /><Val t={hm(v.bed)} /></View>
+        <View style={{ marginTop: 5 }}><Slider value={v.bed} min={12} max={35.5} onChange={x => set('bed', x)} /></View>
+        <Ends a="12:00" b="다음날 11:30" />
+        <View style={{ marginTop: 9 }}><Unsure k="bed" /></View>
+        <View style={{ marginTop: 15 }}><Line /></View>
+        {/* 하루 최대 공부 (y618) */}
+        <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'center' }}><Lbl t="하루 최대 공부" /><Val t={`${v.cap}시간`} /></View>
+        <View style={{ marginTop: 5 }}><Slider value={v.cap} min={1} max={14} onChange={x => set('cap', x)} /></View>
+        <View style={{ marginTop: 7 }}><Unsure k="cap" /></View>
+        <View style={{ marginTop: 15 }}><Line /></View>
+        {/* 꼭 빼둘 시간 (y757) */}
+        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center' }}><Lbl t="꼭 빼둘 시간 (밥 • 이동 • 휴식)" /><Val t={`${v.buffer}시간`} /></View>
+        <View style={{ marginTop: 5 }}><Slider value={v.buffer} min={0} max={8} onChange={x => set('buffer', x)} /></View>
+        <View style={{ marginTop: 7 }}><Unsure k="buffer" /></View>
+        <View style={{ marginTop: 15 }}><Line /></View>
+        {/* 폰 캘린더 연결 (y899) */}
+        <Pressable onPress={() => navigate({ name: 'setting', key: 'calendar' })} style={{ height: 63, flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000', flex: 1 }}>폰 캘린더 연결</Text>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: settings.calendarConnected ? colors.magenta : 'rgba(0,0,0,0.5)' }}>{settings.calendarConnected ? `연결됨 • ${ext}개` : '연결 안 됨'}</Text>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000', marginLeft: 17 }}>{'>'}</Text>
+        </Pressable>
+        <Line />
+        {/* 7h 하루에 쓸 수 있는 시간 (y967) */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 26, marginLeft: 7 }}>
+          <Text style={{ fontFamily: fonts.numMedium, fontSize: 60, lineHeight: 71, color: colors.magenta, minWidth: 90 }}>{fmtH(free)}h</Text>
+          <Text style={{ fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: '#000', marginLeft: 7, marginBottom: 9 }}>하루에 쓸 수 있는 시간</Text>
+        </View>
+        <Pressable onPress={start} style={[my.start, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.title, fontSize: 15, color: '#111' }}>시작하기</Text></Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+const SHADOW = 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)';
+const my = StyleSheet.create({
+  end: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: 'rgba(0,0,0,0.5)' },
+  chip: { alignSelf: 'flex-start', width: 108, height: 33, borderRadius: 100, backgroundColor: '#FBFBFB', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', alignItems: 'center', justifyContent: 'center' },
+  start: { marginTop: 20, height: 55, borderRadius: 27.5, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
+});

@@ -5,6 +5,8 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Button, Card, Divider, Hero, Pill, Screen, Sheet, TextLink, TopBar, FieldLabel } from '../components/ui';
 import { Chevron } from '../components/icons';
 import { DominoArt, DominoType } from '../components/Domino';
+import { KeyDomino } from './Chain';
+import { useTopInset } from '../components/ui';
 import { colors, fonts, shadow, type } from '../theme';
 import { ParsedClass, useApp } from '../state/AppState';
 import { WD } from '../lib/time';
@@ -66,7 +68,7 @@ export function TimetablePasteScreen() {
   const [text, setText] = useState(demo ? SAMPLE_TEXT : '');
   const [err, setErr] = useState('');
   const [help, setHelp] = useState(false);
-  const go = () => { const p = parseTimetable(text); if (!p.length) { setErr('수업을 찾지 못했어요. 한 줄에 "과목 요일 시간" 형식으로 넣어 주세요'); return; } setParsed(p); navigate({ name: 'ttScan' }); };
+  const go = () => { const p = parseTimetable(text); if (!p.length) { navigate({ name: 'ttError' }); return; } setParsed(p); navigate({ name: 'ttScan' }); };
   return (
     <Screen scroll pad={28} footer={<Button label="수업 확인하기" onPress={go} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 27, marginLeft: -4 }}>
@@ -456,3 +458,42 @@ const st = StyleSheet.create({
   input: { borderBottomWidth: 1, borderBottomColor: colors.black, fontFamily: fonts.medium, fontSize: 17, paddingVertical: 6, color: colors.black },
   countPill: { backgroundColor: colors.magenta, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
 });
+
+// ── 계산하지 못했어요 (T-01 426:315 · 298:4805/4986/4934/5038) — 쌓인 도미노가 흔들리다 무너져요 (한 번만) ──
+// 순서: 298:4805(쌓임) → 426:315(흔들림) → 298:4986 → 298:4934 → 298:5038(무너짐). 각도는 피그마(반시계) → 화면(시계)로 뒤집었어요
+const ER: { type: DominoType; f: [number, number, number][] }[] = [
+  { type: 'star', f: [[243.5, 386.5, -90], [243.5, 386.5, -90], [243.5, 386.5, -90], [244.5, 386.5, -90], [246.5, 387.5, -90]] },
+  { type: 'face', f: [[190.5, 331.5, -90], [192.5, 330, -89], [186, 332.5, -96], [177.5, 339.5, -119], [164, 362, -145]] },
+  { type: 'penguin', f: [[250, 276.5, -90], [250.5, 272.5, -94], [251.5, 279, -69], [279, 303.5, -47], [329.5, 363, 0]] },
+  { type: 'clover', f: [[172, 221.5, -90], [182, 215, -84], [130.5, 253.5, -150], [92, 318.5, -172], [71, 365, -180]] },
+];
+export function TimetableErrorScreen() {
+  const { back, reset } = useApp();
+  const top = useTopInset(); const dy = top - 59;
+  const k = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(350),
+      Animated.timing(k, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 0.4, duration: 140, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 1, duration: 140, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 3, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 4, duration: 300, easing: Easing.out(Easing.back(1.6)), useNativeDriver: false }),
+    ]).start();
+  }, []);
+  const A = (y: number) => ({ position: 'absolute' as const, top: y + dy });
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={[A(59), { left: 0, right: 0, paddingHorizontal: 28 }]}><TopBar /></View>
+      {ER.map((d, i) => <KeyDomino key={d.type} type={d.type} width={55} k={k} frames={d.f} id={`er${i}`} dy={dy} />)}
+      <Text style={[A(459), { left: 33, fontFamily: fonts.titleBold, fontSize: 35, lineHeight: 47, color: '#111' }]}>계산하지 못했어요</Text>
+      <Text style={[A(539), { left: 28, fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: '#111' }]}>일정 정보를 불러오는 중에 문제가 생겼어요.{'\n'}다시 시도해 주세요.</Text>
+      <Pressable onPress={back} style={[A(689), { left: 29, width: 336, height: 56, borderRadius: 999, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: '0px 6px 16px rgba(5,26,23,0.08), 0px 1px 2px rgba(0,0,0,0.04)' } as any]}>
+        <Text style={{ fontFamily: fonts.title, fontSize: 15, color: '#111' }}>다시 시도</Text>
+      </Pressable>
+      <Pressable onPress={() => reset({ name: 'calendar' })} style={[A(763), { left: 28, width: 337, height: 55, borderRadius: 27.5, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,255,246,0.1)', boxShadow: 'inset 0px 1px 4px #0BD4C0, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any]}>
+        <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.mint }}>달력으로</Text>
+      </Pressable>
+    </View>
+  );
+}

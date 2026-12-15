@@ -12,35 +12,57 @@ import { CalendarScreen } from './Calendar';
 import { breakdownFor, fmtH, fromHours, paceFor, toHours } from '../lib/chain';
 import { addDays, dateOf, dotDate, shortWhen, timeOf, wdKo, eul } from '../lib/time';
 
-// ── 도미노를 세워보는 중 (로딩: 반복) ──
+// 키프레임 도미노: 피그마 프레임마다 (가운데 x, 가운데 y, 시계방향 각도)를 그대로 옮겨요
+type KF = [number, number, number];
+export function KeyDomino({ type, width, k, frames, id, dy = 0 }: { type: DominoType; width: number; k: Animated.Value; frames: KF[]; id: string; dy?: number }) {
+  const h = (width * 103.412) / 55.0065; const r = frames.map((_, i) => i);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', width, height: h,
+      left: k.interpolate({ inputRange: r, outputRange: frames.map(f => f[0] - width / 2) }),
+      top: k.interpolate({ inputRange: r, outputRange: frames.map(f => f[1] - h / 2 + dy) }),
+      transform: [{ rotate: k.interpolate({ inputRange: r, outputRange: frames.map(f => `${f[2]}deg`) }) }] } as any}>
+      <DominoArt type={type} width={width} id={id} />
+    </Animated.View>
+  );
+}
+
+// ── 도미노를 세워보는 중 (로딩: 반복) — 피그마 '도미노 0~4' → 230:3458 → 298:5090 → '도미노 5'(다시 세움) ──
+const CK: { type: DominoType; f: KF[] }[] = [
+  { type: 'clover', f: [[87.5, 374.5, 0], [80.5, 374.5, 0], [73.5, 374.5, 0], [66.5, 374.5, 0], [60.5, 374.5, 0], [53.5, 374.5, 0], [47.5, 374.5, 0]] },
+  { type: 'penguin', f: [[159.5, 374, 0], [158.5, 371.5, 18], [155.5, 370.5, 27], [148.5, 371, 36], [142, 370.5, 37], [142, 370, 48], [141.5, 370.5, 44]] },
+  { type: 'face', f: [[233.5, 374.5, 0], [226.5, 374.5, 0], [224.5, 373, 5], [218, 373, 21], [211.5, 373, 26], [220.5, 373.5, 49], [221.5, 375.5, 52]] },
+  { type: 'star', f: [[306.5, 374.5, 0], [299.5, 374.5, 0], [292.5, 374, 1], [285.5, 374, 1], [278.5, 375.5, 8], [311, 371.5, 46], [322.5, 397.5, 90]] },
+];
 export function CheckingScreen() {
   const { reset, pending } = useApp();
-  const wob = useRef(new Animated.Value(0)).current;
+  const top = useTopInset(); const dy = top - 59;
+  const k = useRef(new Animated.Value(0)).current; const op = useRef(new Animated.Value(1)).current;
   useEffect(() => {
+    // 로딩 화면이라 반복해요: 넘어짐 → 잠깐 멈춤 → 사라졌다가 다시 세워짐
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(wob, { toValue: 1, duration: 320, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(wob, { toValue: -1, duration: 320, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 4, duration: 760, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 6, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.delay(320),
+      Animated.timing(op, { toValue: 0, duration: 160, useNativeDriver: false }),
+      Animated.timing(k, { toValue: 0, duration: 0, useNativeDriver: false }),
+      Animated.timing(op, { toValue: 1, duration: 200, useNativeDriver: false }),
+      Animated.delay(200),
     ]));
     loop.start();
-    const t = setTimeout(() => reset([{ name: 'calendar' }, { name: 'warning' }]), 1500);
+    const t = setTimeout(() => reset([{ name: 'calendar' }, { name: 'warning' }]), 2100);
     return () => { loop.stop(); clearTimeout(t); };
   }, []);
-  const types: DominoType[] = ['clover', 'penguin', 'face', 'star'];
+  const n = pending ? pending.preview.affected.length : 0;
+  const from = pending?.event.start; const to = pending?.preview.main?.task.deadline;
   return (
-    <Screen>
-      <TopBar showBack={false} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 34 }}>
-          {types.map((d, i) => (
-            <Animated.View key={d} style={{ transformOrigin: 'center bottom', transform: [{ rotate: wob.interpolate({ inputRange: [-1, 1], outputRange: [`${-4 - i}deg`, `${4 + i}deg`] }) }] }}>
-              <DominoArt type={d} width={46} id={`ck${i}`} />
-            </Animated.View>
-          ))}
-        </View>
-        <Text style={type.title}>도미노를 세워보는 중이에요</Text>
-        <Text style={[type.caption, { textAlign: 'center', marginTop: 8 }]}>{pending ? `${dotDate(pending.preview.main!.task.deadline!)}부터 ${wdKo(pending.preview.main!.task.deadline!)}요일까지\n일정 ${pending.preview.affected.length}개를 확인하고 있어요` : ''}</Text>
-      </View>
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={{ position: 'absolute', left: 28, top: 61 + dy }}><MintClover size={24} /></View>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: op }]} pointerEvents="none">
+        {CK.map((d, i) => <KeyDomino key={d.type} type={d.type} width={53} k={k} frames={d.f} id={`ck${i}`} dy={dy} />)}
+      </Animated.View>
+      <Text style={{ position: 'absolute', left: 0, right: 0, top: 471 + dy, textAlign: 'center', fontFamily: fonts.title, fontSize: 20, lineHeight: 28, color: '#000' }}>도미노를 세워보는 중이에요</Text>
+      <Text style={{ position: 'absolute', left: 0, right: 0, top: 519 + dy, textAlign: 'center', fontFamily: fonts.light, fontSize: 15, lineHeight: 21, color: '#000' }}>{from && to ? `${wdKo(from)}요일부터 ${wdKo(to)}요일까지\n일정 ${n}개를 확인하고 있어요` : '일정을 확인하고 있어요'}</Text>
+    </View>
   );
 }
 
@@ -68,6 +90,7 @@ export function WarningScreen() {
   const sheetY = useRef(new Animated.Value(700)).current;
   useEffect(() => { Animated.timing(sheetY, { toValue: 0, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);
   if (!pending) return <CalendarScreen />;
+  if (!pending.alt.found) return <NoAltScreen />;
   const { event, preview, alt, options } = pending; const main = preview.main!;
   const short = Math.max(0, main.needed - main.remaining);
   const others = preview.affected.filter(a => a.id !== main.task.id && a.id !== event.id);
@@ -122,6 +145,48 @@ export function WarningScreen() {
           <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.mint }}>{noAlt && sug ? '옮기기' : '대안'}</Text>
         </Pressable>
       </Animated.View>
+    </View>
+  );
+}
+
+// ── 옮길 수 있는 일정이 없을 때 (394:6058) — 펭귄이 '톡' 밀고, 별 도미노가 넘어가요 (한 번만) ──
+const NA_PENGUIN: KF[] = [[145, 183, 0], [132, 176, 15], [138.5, 175, 35], [138, 178, 44], [137.5, 181.5, 60]];
+const NA_STAR: KF[] = [[249, 185, 0], [218, 185, 0], [232.5, 176.5, 30], [255.5, 187.5, 60], [271, 215, 90]];
+function NoAltScreen() {
+  const { pending, forceAdd, cancelPending, applyOption } = useApp();
+  const top = useTopInset(); const dy = top - 59;
+  const k = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(450),
+      Animated.timing(k, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 4, duration: 640, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+    ]).start();
+  }, []);
+  if (!pending) return null;
+  const { event, preview, options } = pending; const main = preview.main!;
+  const short = Math.max(0, main.needed - main.remaining);
+  const sug = options.find(o => o.id === 'a2');
+  const A = (y: number) => ({ position: 'absolute' as const, top: y + dy });
+  return (
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={[A(59), { left: 0, right: 0, paddingHorizontal: 28 }]}><TopBar onBack={cancelPending} /></View>
+      <KeyDomino type="penguin" width={70} k={k} frames={NA_PENGUIN} id="na0" dy={dy} />
+      <KeyDomino type="star" width={68} k={k} frames={NA_STAR} id="na1" dy={dy} />
+      <Text style={[A(287), { left: 34, fontFamily: fonts.numMedium, fontSize: 65, lineHeight: 77, color: colors.magenta }]}>{fmtH(short)}h</Text>
+      <Text style={[A(330), { left: 131, fontFamily: fonts.titleRegular, fontSize: 23, lineHeight: 27, color: '#000' }]}>부족해요</Text>
+      <Text style={[A(383), { left: 34, fontFamily: fonts.title, fontSize: 30, lineHeight: 36, color: '#000' }]}>옮길 수 있는 일정으로{'\n'}부족해요</Text>
+      <Text style={[A(470), { left: 38, fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: '#000' }]}>남은 일정이 모두 ‘꼭’ 일정이거나{'\n'}수업 · 알바처럼 고정된 일정이에요</Text>
+      {sug?.moveNewTo && event.start && event.end ? <>
+        <View style={[A(551), { left: 28, width: 337, minHeight: 132, borderRadius: 25, backgroundColor: '#F6F8F8', borderWidth: 1.5, borderColor: colors.blue, paddingLeft: 22.5, paddingTop: 17, paddingBottom: 20, boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(49,87,255,0.04), 0px 2px 6px rgba(49,87,255,0.18)' } as any]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><DangerStar8 size={15} color={colors.blue} /><Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 17, color: colors.blue, marginLeft: 6 }}>다음 주 같은 시간은 괜찮아요</Text></View>
+          <Text style={{ fontFamily: fonts.numMedium, fontSize: 20, lineHeight: 24, color: '#111', marginTop: 21, maxWidth: 270 }}>{KIND_WORD[event.kind] ?? '일정'} 날짜를 바꿔보는 건 어때요?</Text>
+          <Text style={{ fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: '#111', marginTop: 14 }}>{wdKo(sug.moveNewTo)} {dotDate(sug.moveNewTo)} {timeOf(event.start)} - {timeOf(event.end)}</Text>
+        </View>
+        <View style={[A(730), { left: 28, width: 337 }]}><Button label={`${wdKo(sug.moveNewTo)}요일 ${dotDate(sug.moveNewTo)}로 옮기기`} onPress={() => applyOption(sug)} /></View>
+      </> : null}
+      <Pressable onPress={forceAdd} hitSlop={10} style={[A(799), { left: 72 }]}><Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, color: colors.magenta, textDecorationLine: 'underline' }}>그래도 추가</Text></Pressable>
+      <Pressable onPress={cancelPending} hitSlop={10} style={[A(799), { left: 281 }]}><Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, color: '#000', textDecorationLine: 'underline' }}>취소</Text></Pressable>
     </View>
   );
 }
@@ -197,13 +262,16 @@ export function AlternativesScreen() {
           const on = i === sel; const fg = on ? '#fff' : '#111';
           return (
             <Pressable key={o.id} onPress={() => setSel(i)} style={[st.altCard, CARD, { backgroundColor: on ? colors.blue : '#FBFBFB' }]}>
+              {/* 피그마 237:4631: 머리줄은 위(16), 제목·설명은 아래(25)에 붙어요 — 글이 길면 카드가 아래로 늘어나요 */}
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {i === 0 && o.recommended ? <DangerStar8 size={15} color={colors.mint} /> : <View style={{ width: 11, height: 11, borderRadius: 5.5, backgroundColor: colors.blue, marginLeft: 2 }} />}
                 <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: on ? colors.mint : '#111', marginLeft: 5 }}>{i === 0 && o.recommended ? '추천' : `대안 ${i + 1}`}</Text>
                 <Text style={{ marginLeft: 'auto', fontFamily: fonts.medium, fontSize: 18, color: on ? colors.mint : '#000' }}>+{fmtH(o.gain)}h</Text>
               </View>
-              <Text style={[T.p20, { color: fg, marginTop: i === 0 ? 41 : 56 }]}>{o.title}</Text>
-              <Text style={[T.light14, { color: fg, marginTop: 14 }]}>{o.desc || `${m.task.title} 작업 시간 확보`}</Text>
+              <View style={{ marginTop: 24 }}>
+                <Text style={[T.p20, { color: fg }, Platform.OS === 'web' ? ({ wordBreak: 'keep-all' } as any) : null]}>{o.title}</Text>
+                <Text style={[T.light14, { color: fg, marginTop: 14 }]}>{o.desc || `${m.task.title} 작업 시간 확보`}</Text>
+              </View>
             </Pressable>
           );
         })}
@@ -336,8 +404,9 @@ const st = StyleSheet.create({
   whyPill: { alignSelf: 'center', backgroundColor: '#EFEFEC', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9, marginVertical: 14 },
   totalPill: { flexDirection: 'row', alignItems: 'center', height: 45, marginTop: 32, backgroundColor: colors.magenta, borderRadius: 25, paddingHorizontal: 27, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
   reasonCard: { marginTop: 5, borderRadius: 25, backgroundColor: '#FBFBFB', paddingVertical: 20, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
-  altCard: { height: 183, borderRadius: 25, paddingHorizontal: 24, paddingTop: 18, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
+  // 글이 길어지면 카드가 아래로 늘어나요 (최소 높이 = 피그마 183, 아래 여백 유지)
+  altCard: { minHeight: 183, justifyContent: 'space-between', borderRadius: 25, paddingLeft: 24, paddingRight: 26, paddingTop: 16, paddingBottom: 25, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
   altTag: { borderRadius: 999, backgroundColor: '#EFEFEC', paddingHorizontal: 8, paddingVertical: 3 },
-  adjCard: { marginTop: 51, height: 100, backgroundColor: colors.magenta, borderRadius: 25, paddingHorizontal: 24, paddingTop: 22, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
+  adjCard: { marginTop: 51, minHeight: 100, paddingBottom: 22, backgroundColor: colors.magenta, borderRadius: 25, paddingHorizontal: 24, paddingTop: 22, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
   chgRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14 },
 });

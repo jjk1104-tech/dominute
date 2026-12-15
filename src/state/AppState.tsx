@@ -11,7 +11,7 @@ export type CalMode = 'day' | 'week' | 'month' | 'year';
 export type Route =
   | { name: 'splash' }
   | { name: 'onboarding' }
-  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttEdit'; idx?: number }
+  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttError' } | { name: 'myday'; from?: string } | { name: 'ttEdit'; idx?: number }
   | { name: 'calendar' } | { name: 'today' } | { name: 'goals' } | { name: 'settings' }
   | { name: 'setting'; key: string }
   | { name: 'day'; date: string }
@@ -93,7 +93,7 @@ function useAppValue() {
   const enterDemo = useCallback(() => {
     setDemo(true); setEvents(demoEvents); setSettings(demoSettings); setGoals(demoGoals); setPace(demoPace); setChains(demoChains); setOnboarded(true);
   }, []);
-  const finishOnboarding = useCallback(() => { setOnboarded(true); reset({ name: 'ttImport' }); }, [reset]);
+  const finishOnboarding = useCallback(() => { setOnboarded(true); reset({ name: 'myday' }); }, [reset]);
 
   // ── 일정 추가 → 미리보기 → 위험하면 경고 ──
   const buildOptions = (task: ScheduleEvent, ev: ScheduleEvent, alt: Alternative): AltOption[] => {
