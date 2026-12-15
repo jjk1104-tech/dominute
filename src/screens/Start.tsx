@@ -14,60 +14,60 @@ import { onboardingPages, Media } from '../data/media';
 
 // ───────── 스플래시 (한 번만 재생) ─────────
 const SPLASH: DominoType[] = ['star', 'face', 'penguin', 'clover'];
+// 피그마 SP-01 → SP-02 → SP-03 → SP-03a → SP-03b → SP-04 → SP-05 → SP-06 키프레임 값 그대로 (World 좌표, 카메라 = 이동 + 확대)
+const KF = {
+  wx: [46, -3, -208, -329, -465, -615, -163, -163], wy: [378, 364, 329, 305, 279, 251, 377, 251], k: [1, 1.25, 1.688, 1.958, 2.229, 2.5, 0.75, 0.75],
+  d: [
+    { cx: [25, 79, 86, 86, 86, 87, 87, 317], cy: [48, 49, 54, 54, 54, 55, 55, 154], rot: [0, -60, -68, -69, -69, -70, -70, 0], s: 85 / 51 },
+    { cx: [109, 131, 164, 165, 166, 167, 167, 417], cy: [48, 41, 50, 51, 52, 52, 52, 154], rot: [0, -25, -62, -63, -65, -66, -66, 0], s: 85 / 51 },
+    { cx: [192, 192, 219, 233, 244, 249, 249, 521], cy: [47, 47, 41, 43, 47, 51, 51, 154], rot: [0, 0, -30, -45, -57, -64, -64, 0], s: 84 / 51 },
+    { cx: [275, 275, 275, 305, 334, 354, 354, 625], cy: [42, 42, 42, 36, 46, 69, 69, 145], rot: [0, 0, 0, -30, -60, -90, -90, 0], s: 118 / 71 },
+  ],
+  dOp: [1, 1, 1, 1, 1, 1, 0, 1],
+  logoOp: [0, 0, 0, 0, 0, 0, 1, 1], logoY: [423, 423, 423, 423, 423, 423, 423, 657], logoW: [328, 328, 328, 328, 328, 328, 328, 282],
+  subOp: [0, 0, 0, 0, 0, 0, 0, 1],
+};
+// 각 키프레임까지 걸리는 시간 (ms) — 쓰러짐은 이어지게, 로고 한 번 보여준 뒤 메인으로
+const SEG = [{ d: 400, wait: 500 }, { d: 400 }, { d: 260 }, { d: 260 }, { d: 260 }, { d: 750, wait: 150 }, { d: 650, wait: 750 }];
+const IN = [0, 1, 2, 3, 4, 5, 6, 7];
 export function SplashScreen() {
   const { reset, onboarded, ready } = useApp();
-  const fall = useRef(SPLASH.map(() => new Animated.Value(0))).current;
-  const cam = useRef(new Animated.Value(0)).current; // 0 → 1: 오른쪽으로 이동 + 확대
-  const chain = useRef(new Animated.Value(1)).current; // 연쇄 장면 투명도
-  const logo = useRef(new Animated.Value(0)).current;
-  const main = useRef(new Animated.Value(0)).current; // 0 → 1: 메인 배치로
+  const p = useRef(new Animated.Value(0)).current;
   const [done, setDone] = useState(false);
-
   useEffect(() => {
-    const t = (v: Animated.Value, to: number, duration: number, delay = 0, easing = Easing.inOut(Easing.cubic)) =>
-      Animated.timing(v, { toValue: to, duration, delay, easing, useNativeDriver: false });
-    Animated.sequence([
-      Animated.delay(500),
-      Animated.parallel([
-        t(cam, 1, 1500, 0),
-        Animated.stagger(300, fall.map((v, i) => t(v, i === 3 ? 90 : 66 - i * 2, 450, 0, Easing.in(Easing.quad)))),
-      ]),
-      Animated.delay(250),
-      Animated.parallel([t(chain, 0, 500), t(logo, 1, 600, 150)]),
-      Animated.delay(900),
-      t(main, 1, 700),
-    ]).start(() => setDone(true));
+    // 로딩 화면이 아니므로 한 번만 재생해요
+    Animated.sequence(SEG.map((g, i) => Animated.sequence([Animated.delay(g.wait ?? 0), Animated.timing(p, { toValue: i + 1, duration: g.d, easing: i >= 5 ? Easing.inOut(Easing.cubic) : Easing.in(Easing.quad), useNativeDriver: false })])))
+      .start(() => setDone(true));
   }, []);
-
+  const I = (arr: number[]) => p.interpolate({ inputRange: IN, outputRange: arr });
   const go = () => reset(onboarded ? { name: 'calendar' } : { name: 'onboarding' });
-  const scale = cam.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] });
-  const tx = cam.interpolate({ inputRange: [0, 1], outputRange: [0, -90] });
-  const logoY = main.interpolate({ inputRange: [0, 1], outputRange: [0, 200] });
-  const sub = main;
+  const k = I(KF.k);
   return (
-    <Pressable style={{ flex: 1, backgroundColor: colors.black }} onPress={done && ready ? go : undefined} accessibilityLabel="화면을 눌러 시작">
-      {/* 연쇄 장면 */}
-      <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: chain, transform: [{ translateX: tx }, { scale }] }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 18 }}>
-          {SPLASH.map((d, i) => (
-            <Animated.View key={d} style={{ transformOrigin: 'right bottom', transform: [{ rotate: fall[i].interpolate({ inputRange: [0, 90], outputRange: ['0deg', '90deg'] }) }] }}>
-              <DominoArt type={d} width={40} id={`sp${i}`} />
-            </Animated.View>
-          ))}
-        </View>
+    <Pressable style={{ flex: 1, backgroundColor: colors.black, overflow: 'hidden' }} onPress={done && ready ? go : undefined} accessibilityLabel="화면을 눌러 시작">
+      {/* SP-06 민트 빛 (c 197,340 · 180) */}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 197 - 150, top: 340 - 150, opacity: I(KF.subOp) }}>
+        <Svg width={300} height={300}><Defs><RadialGradient id="spGlow2" cx="150" cy="150" r="150" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#0BD4C0" stopOpacity={0.35} /><Stop offset="0.6" stopColor="#0BD4C0" stopOpacity={0.12} /><Stop offset="1" stopColor="#0BD4C0" stopOpacity={0} /></RadialGradient></Defs><Circle cx={150} cy={150} r={150} fill="url(#spGlow2)" /></Svg>
       </Animated.View>
-      {/* 메인: 도미노 4개 + 로고 + 태그라인 */}
-      <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: logo }]}>
-        <Animated.View style={{ position: 'absolute', top: '36%', flexDirection: 'row', gap: 13, opacity: sub, transform: [{ translateY: sub.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }}>
-          <View pointerEvents="none" style={st.glow}><Svg width={300} height={300}><Defs><RadialGradient id="spGlow" cx="150" cy="150" r="150" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#0BD4C0" stopOpacity={0.32} /><Stop offset="1" stopColor="#0BD4C0" stopOpacity={0} /></RadialGradient></Defs><Circle cx={150} cy={150} r={150} fill="url(#spGlow)" /></Svg></View>
-          {(['star', 'face', 'penguin', 'clover'] as DominoType[]).map((d, i) => <View key={d} style={{ position: 'relative', zIndex: 1 }}><DominoArt type={d} width={63} id={`spm${i}`} /></View>)}
-        </Animated.View>
-        <Animated.View style={{ transform: [{ translateY: logoY }] }}><Logo width={282} color={colors.white} /></Animated.View>
-        <Animated.View style={{ position: 'absolute', bottom: 64, alignItems: 'center', opacity: sub }}>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 2, color: colors.white, marginBottom: 12 }}>EVERY CHOICE CONNECTS.</Text>
-          <Text style={[type.small, { color: 'rgba(255,255,255,0.7)', marginBottom: 40 }]}>모든 선택은 연결되어 있다.</Text>
-          <Text style={[type.caption, { color: 'rgba(255,255,255,0.5)' }]}>화면을 눌러 시작하세요</Text>
-        </Animated.View>
+      {/* World: 도미노 4개 (카메라 이동·확대) */}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: 720, height: 208, transformOrigin: '0px 0px', transform: [{ translateX: I(KF.wx) }, { translateY: I(KF.wy) }, { scale: k }] } as any}>
+        {KF.d.map((d, i) => {
+          const big = i === 3; const w = big ? 56 : 51, h = big ? 105 : 96;
+          const sc = p.interpolate({ inputRange: [0, 6, 7], outputRange: [1, 1, d.s] });
+          return (
+            <Animated.View key={i} style={{ position: 'absolute', left: Animated.subtract(I(d.cx), w / 2) as any, top: Animated.subtract(I(d.cy), h / 2) as any, width: w, height: h, opacity: I(KF.dOp), transform: [{ rotate: p.interpolate({ inputRange: IN, outputRange: d.rot.map(r => `${-r}deg`) }) }, { scale: sc }] }}>
+              <DominoArt type={SPLASH[i]} width={w} id={`spk${i}`} />
+            </Animated.View>
+          );
+        })}
+      </Animated.View>
+      {/* 로고 (SP-05 가운데 → SP-06 아래로) */}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center', top: Animated.subtract(I(KF.logoY), 25) as any, opacity: I(KF.logoOp), transform: [{ scale: p.interpolate({ inputRange: [0, 6, 7], outputRange: [1, 1, 282 / 328] }) }] }}>
+        <Logo width={328} color={colors.white} />
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 704, alignItems: 'center', opacity: I(KF.subOp) }}>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 2.4, color: '#fff' }}>EVERY CHOICE CONNECTS.</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: 'rgba(255,255,255,0.7)', marginTop: 13 }}>모든 선택은 연결되어 있다.</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 37 }}>화면을 눌러 시작하세요</Text>
       </Animated.View>
     </Pressable>
   );

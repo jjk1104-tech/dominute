@@ -10,8 +10,11 @@ const STAR8 = 'M26.7742 3.23262C26.9472 2.42842 28.0946 2.42842 28.2676 3.23261L
 const STAR4 = 'M40.356 10.534C43.142 9.584 45.813 12.229 44.892 15.024L41.113 26.485C40.87 27.222 40.874 28.017 41.124 28.751L45.019 40.174C45.968 42.96 43.324 45.631 40.529 44.71L29.067 40.931C28.331 40.688 27.535 40.692 26.801 40.942L15.379 44.837C12.593 45.786 9.922 43.142 10.843 40.347L14.622 28.885C14.865 28.149 14.861 27.353 14.611 26.619L10.716 15.197C9.766 12.411 12.411 9.74 15.206 10.661L26.667 14.44C27.404 14.683 28.2 14.679 28.934 14.429L40.356 10.534Z';
 const SPARK = 'M27.5 5 C29.2 19.5 32.5 23.3 47 25.8 C32.5 28.3 29.2 32.1 27.5 46.6 C25.8 32.1 22.5 28.3 8 25.8 C22.5 23.3 25.8 19.5 27.5 5 Z';
 
-export function DominoArt({ type, width = 55, id = 'd' }: { type: DominoType; width?: number; id?: string }) {
-  const h = (width * H) / W; const cid = `clip-${id}-${type}`;
+// mono: 스캔 전 모습 (피그마 T-06 — 민트·회색 두 색으로만 보여요)
+const MONO: Record<string, string> = { '#0BD4C0': '#4ED3C5', '#111111': '#BDBDBD', '#3157FF': '#8FF5EA', '#FF2EA6': '#C4C4C4', '#FFFFFF': '#8FF5EA' };
+export function DominoArt({ type, width = 55, id = 'd', mono }: { type: DominoType; width?: number; id?: string; mono?: boolean }) {
+  const h = (width * H) / W; const cid = `clip-${id}-${type}${mono ? '-m' : ''}`;
+  const c = (x: string) => (mono ? MONO[x] ?? x : x);
   return (
     <Svg width={width} height={h} viewBox={`0 0 ${W} ${H}`}>
       <Defs>
@@ -21,48 +24,48 @@ export function DominoArt({ type, width = 55, id = 'd' }: { type: DominoType; wi
       </Defs>
       <G clipPath={`url(#${cid})`}>
         {type === 'star' && (<>
-          <Rect width={W} height={H} fill="#FF2EA6" />
-          <Path d={STAR8} fill="#3157FF" />
-          <Path d="M55.0938 50.5352H0L27.5469 76.4616L55.0938 50.5352Z" fill="#3157FF" />
-          <Path d="M0 103.412H55.0938L27.5469 76.4602Z" fill="#3157FF" />
-          <Path d="M32.6211 17.5859H34.5746L34.199 24.4985H33.0343Z" fill="#FF2EA6" />
-          <Path d="M20.5234 17.5859H22.477L22.1013 24.4985H20.9367Z" fill="#FF2EA6" />
-          <Rect x={20.97} y={25.02} width={1.13} height={0.83} fill="#FF2EA6" /><Rect x={33.07} y={25.02} width={1.13} height={0.83} fill="#FF2EA6" />
+          <Rect width={W} height={H} fill={c("#FF2EA6")} />
+          <Path d={STAR8} fill={c("#3157FF")} />
+          <Path d="M55.0938 50.5352H0L27.5469 76.4616L55.0938 50.5352Z" fill={c("#3157FF")} />
+          <Path d="M0 103.412H55.0938L27.5469 76.4602Z" fill={c("#3157FF")} />
+          <Path d="M32.6211 17.5859H34.5746L34.199 24.4985H33.0343Z" fill={c("#FF2EA6")} />
+          <Path d="M20.5234 17.5859H22.477L22.1013 24.4985H20.9367Z" fill={c("#FF2EA6")} />
+          <Rect x={20.97} y={25.02} width={1.13} height={0.83} fill={c("#FF2EA6")} /><Rect x={33.07} y={25.02} width={1.13} height={0.83} fill={c("#FF2EA6")} />
         </>)}
         {type === 'face' && (<>
-          <Rect width={W} height={H} fill="#3157FF" />
-          <Circle cx={27.23} cy={21.82} r={17.74} fill="#FF2EA6" />
-          <Rect x={19.76} y={17.59} width={2.16} height={5.4} rx={1.08} fill="#3157FF" />
-          <Rect x={32.18} y={17.59} width={2.16} height={5.4} rx={1.08} fill="#3157FF" />
-          <Rect x={0} y={51.61} width={27.55} height={25.93} fill="#FF2EA6" />
-          <Rect x={27.86} y={77.54} width={27.2} height={26} fill="#FF2EA6" />
+          <Rect width={W} height={H} fill={c("#3157FF")} />
+          <Circle cx={27.23} cy={21.82} r={17.74} fill={c("#FF2EA6")} />
+          <Rect x={19.76} y={17.59} width={2.16} height={5.4} rx={1.08} fill={c("#3157FF")} />
+          <Rect x={32.18} y={17.59} width={2.16} height={5.4} rx={1.08} fill={c("#3157FF")} />
+          <Rect x={0} y={51.61} width={27.55} height={25.93} fill={c("#FF2EA6")} />
+          <Rect x={27.86} y={77.54} width={27.2} height={26} fill={c("#FF2EA6")} />
         </>)}
         {type === 'penguin' && (<>
-          <Rect width={W} height={H} fill="#111111" />
-          <G clipPath={`url(#${cid}-b)`}><Path d="M55.0065 51.706H0V103.412L55.0065 51.706Z" fill="#FFFFFF" /></G>
+          <Rect width={W} height={H} fill={c("#111111")} />
+          <G clipPath={`url(#${cid}-b)`}><Path d="M55.0065 51.706H0V103.412L55.0065 51.706Z" fill={c("#FFFFFF")} /></G>
           <G clipPath={`url(#${cid}-t)`}>
-            <Ellipse cx={27.5} cy={-0.45} rx={27.5} ry={25.78} fill="#0BD4C0" />
-            <Ellipse cx={27.5} cy={51.53} rx={27.5} ry={25.78} fill="#FFFFFF" />
+            <Ellipse cx={27.5} cy={-0.45} rx={27.5} ry={25.78} fill={c("#0BD4C0")} />
+            <Ellipse cx={27.5} cy={51.53} rx={27.5} ry={25.78} fill={c("#FFFFFF")} />
           </G>
-          <Rect x={0} y={51.2} width={W} height={1} fill="#FFFFFF" />
-          <Rect x={10.04} y={4.12} width={9.08} height={3.99} rx={2} fill="#111111" />
-          <Rect x={28.88} y={4.12} width={9.08} height={3.99} rx={2} fill="#111111" />
+          <Rect x={0} y={51.2} width={W} height={1} fill={c("#FFFFFF")} />
+          <Rect x={10.04} y={4.12} width={9.08} height={3.99} rx={2} fill={c("#111111")} />
+          <Rect x={28.88} y={4.12} width={9.08} height={3.99} rx={2} fill={c("#111111")} />
         </>)}
         {type === 'spark' && (<>
-          <Rect width={W} height={H} fill="#FFFFFF" />
-          <Rect y={51.706} width={W} height={51.706} fill="#0BD4C0" />
-          <Path d="M27.5 51.706 L47 103.412 H8 Z" fill="#FFFFFF" />
-          <Path d={SPARK} fill="#111111" />
+          <Rect width={W} height={H} fill={c("#FFFFFF")} />
+          <Rect y={51.706} width={W} height={51.706} fill={c("#0BD4C0")} />
+          <Path d="M27.5 51.706 L47 103.412 H8 Z" fill={c("#FFFFFF")} />
+          <Path d={SPARK} fill={c("#111111")} />
         </>)}
         {type === 'clover' && (<>
-          <Rect width={W} height={51.706} fill="#0BD4C0" />
-          <Rect y={51.703} width={W} height={51.71} fill="#111111" />
-          <G fill="#0BD4C0">
+          <Rect width={W} height={51.706} fill={c("#0BD4C0")} />
+          <Rect y={51.703} width={W} height={51.71} fill={c("#111111")} />
+          <G fill={c("#0BD4C0")}>
             <Circle cx={27.82} cy={66.25} r={9.32} /><Circle cx={27.82} cy={88.87} r={9.32} />
             <Circle cx={39.23} cy={77.56} r={9.32} /><Circle cx={16.61} cy={77.56} r={9.32} />
             <Rect x={20.27} y={70} width={15.11} height={15.11} />
           </G>
-          <Path d={STAR4} fill="#111111" />
+          <Path d={STAR4} fill={c("#111111")} />
         </>)}
       </G>
     </Svg>

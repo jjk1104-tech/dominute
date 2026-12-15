@@ -126,28 +126,51 @@ export function TimetableScanScreen() {
     <Screen footer={<Button label="취소" onPress={() => reset({ name: 'ttImport' })} />}>
       <TopBar />
       <BackToMethods style={{ marginTop: 4 }} />
-      <View style={[st.scanCard, { height: H, marginTop: 55 }]}>
-        <MiniGrid classes={parsed} />
+      <View style={[st.scanCard, { height: H, marginTop: 55, marginHorizontal: 15 }]}>
+        <ScanGrid />
         <Animated.View style={[StyleSheet.absoluteFill, { top, bottom: undefined, height: Animated.subtract(H, top) as any, overflow: 'hidden' }]} pointerEvents="none">
-          <Animated.View style={{ marginTop: Animated.multiply(top, -1) as any }}><MiniGrid classes={parsed} colored /></Animated.View>
+          <Animated.View style={{ marginTop: Animated.multiply(top, -1) as any, height: H }}><ScanGrid colored /></Animated.View>
         </Animated.View>
         <Animated.View style={[st.scanLine, { top }]} />
       </View>
-      <View style={{ marginTop: 42 }}>{H1('시간표를 읽고 있어요', 26)}</View>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: '#111', marginTop: 26 }}>강의명 · 요일 · 시간 · 강의실을 찾는 중</Text>
+      <Text style={{ fontFamily: fonts.titleBold, fontSize: 26, lineHeight: 35, color: '#111', textAlign: 'center', marginTop: 42 }}>시간표를 읽고 있어요</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: '#111', textAlign: 'center', marginTop: 26 }}>강의명 · 요일 · 시간 · 강의실을 찾는 중</Text>
       <View style={{ marginTop: 40, gap: 12 }}>
         {steps.map((s, i) => {
           const done = step > i, cur = step === i;
           return (
-            <View key={s} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 48, height: 25, opacity: done || cur ? 1 : 0.46 }}>
+            <View key={s} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 48, height: 25, opacity: 0.46 }}>
               <Text style={{ width: 134, fontFamily: fonts.regular, fontSize: 16, color: '#111' }}>{s}</Text>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: done ? colors.mint : 'rgba(11,212,192,0.44)' }} />
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: done ? 'rgba(11,212,192,0.95)' : 'transparent' }} />
               <Text style={{ width: 107, textAlign: 'right', fontFamily: fonts.bold, fontSize: 15, color: '#111' }}>{done ? '완료' : cur ? '진행 중' : '대기'}</Text>
             </View>
           );
         })}
       </View>
     </Screen>
+  );
+}
+
+// 스캔·완료 화면 시간표 (피그마 T-06: 월·화·수·금 도미노 블록 위치 그대로)
+const SCAN_BLOCKS: { type: DominoType; x: number; y: number; h?: number }[] = [
+  { type: 'clover', x: 37, y: 61 }, { type: 'face', x: 87, y: 110 }, { type: 'penguin', x: 138, y: 85, h: 47 }, { type: 'star', x: 239, y: 37 },
+];
+function ScanGrid({ colored }: { colored?: boolean }) {
+  return (
+    <View style={{ width: '100%', height: '100%', backgroundColor: '#FBFBFB' }}>
+      {['월', '화', '수', '목', '금'].map((d, i) => <Text key={d} style={{ position: 'absolute', left: 34 + i * 51, width: 52, textAlign: 'center', top: 15, fontFamily: fonts.medium, fontSize: 14, color: '#C5C5C5' }}>{d}</Text>)}
+      {[9, 10, 11, 12, 13, 14, 15, 16].map((h, i) => (
+        <View key={h} style={{ position: 'absolute', left: 0, right: 0, top: 36 + i * 24.5 - 9, flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ width: 34, paddingLeft: 10, fontFamily: fonts.regular, fontSize: 14, color: '#8C8CB9' }}>{h}</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: '#E2E2E7', marginRight: 18, marginTop: 9 }} />
+        </View>
+      ))}
+      {SCAN_BLOCKS.map((b, i) => (
+        <View key={i} style={{ position: 'absolute', left: b.x, top: b.y, width: 51, height: b.h ?? 97, overflow: 'hidden' }}>
+          <DominoArt type={b.type} width={51} id={`sg${i}${colored ? 'c' : 'm'}`} mono={!colored} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -176,7 +199,7 @@ function MiniGrid({ classes, colored, variant = 'scan' }: { classes: ParsedClass
             {R ? <>
               <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: col.fg }}>{c.title}</Text>
               <Text style={{ fontFamily: fonts.medium, fontSize: 8, color: col.fg, opacity: 0.8, marginTop: 2 }}>{c.from}-{c.to}</Text>
-            </> : colored ? <DominoArt type={BLOCKS[ci % 5]} width={colW - 1} id={`mg${ci}${d}`} /> : <View style={{ flex: 1, backgroundColor: ci % 2 ? '#7EF3E5' : '#B9C6C4' }} />}
+            </> : colored ? <DominoArt type={BLOCKS[ci % 5]} width={colW - 1} id={`mg${ci}${d}`} /> : <DominoArt type={BLOCKS[ci % 5]} width={colW - 1} id={`mm${ci}${d}`} mono />}
           </View>
         );
       }))}
@@ -278,7 +301,7 @@ export function TimetableDoneScreen() {
     <Screen footer={<><Button kind="mint" label="오늘 일정 보기" onPress={() => reset({ name: 'today' })} /><Button label="캘린더에서 보기" onPress={() => reset({ name: 'calendar' })} /></>}>
       <TopBar />
       <BackToMethods style={{ marginTop: 4 }} />
-      <View style={[st.scanCard, { height: 239, marginTop: 27, marginHorizontal: 15 }]}><MiniGrid classes={parsed} colored /></View>
+      <View style={[st.scanCard, { height: 239, marginTop: 27, marginHorizontal: 15 }]}><ScanGrid colored /></View>
       <View style={{ marginTop: 32 }}>{H1('시간표를 등록했어요')}</View>
       <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: '#111', marginTop: 10 }}>TODAY와 CALENDAR에 반영했어요.</Text>
       <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.1)', marginTop: 27 }} />

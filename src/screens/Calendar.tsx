@@ -189,7 +189,9 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
   const rows = cells.length / 7;
   const count = (r: Risk) => statuses.filter(s => s.risk === r).length;
   const danger = statuses.filter(s => s.risk === 'danger');
-  const upcoming = (danger.length ? danger : statuses.filter(s => dateOf(s.task.deadline!) >= today)).slice(0, 3);
+  // 피그마 달력1: 민트 카드에 위험한 마감 먼저, 그다음 여유 있는 마감 (빠듯한 날은 달력 별로 보여줘요)
+  const order = { danger: 0, ok: 1, tight: 2 } as Record<string, number>;
+  const upcoming = statuses.filter(s => dateOf(s.task.deadline!) >= today).sort((a, b) => order[a.risk] - order[b.risk] || a.task.deadline!.localeCompare(b.task.deadline!)).slice(0, 2);
   return (
     <View>
       <MonthHeader y={y} title={MONTH_EN[m - 1]} onPrev={onPrev} onNext={onNext} />
@@ -238,14 +240,14 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick }: { y: number; m: numb
         <GlowDot style={{ position: 'absolute', left: 217, top: 30 }} />
       </View>
       {upcoming.length ? (
-        <View style={[st.upcoming, danger.length ? { backgroundColor: colors.magenta } : null]}>
-          <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: danger.length ? '#fff' : '#000' }}>{danger.length ? '위험한 마감' : '다가오는 마감'}</Text>
+        <View style={st.upcoming}>
+          <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: '#000' }}>다가오는 마감</Text>
           {upcoming.map((s, i) => {
             const short = s.needed - s.remaining; const dd = Math.round((toHours(dateOf(s.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
-            const fg = danger.length ? '#fff' : '#000';
+            const fg = '#000';
             return (
               <Pressable key={s.task.id} onPress={() => navigate({ name: 'detail', id: s.task.id })}>
-                {i ? <View style={{ height: 0.5, backgroundColor: danger.length ? 'rgba(255,255,255,0.8)' : '#111', marginTop: 20 }} /> : null}
+                {i ? <View style={{ height: 0.5, backgroundColor: '#111', marginTop: 20 }} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: i ? 20 : 20 }}>
                   <Text style={{ width: 64, fontFamily: F.interL, fontSize: 14, color: fg }}>{dotDate(s.task.deadline!)}</Text>
                   <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.inter, fontSize: 15, color: fg }}>{s.task.title}</Text>

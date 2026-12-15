@@ -26,14 +26,16 @@ export const demoEvents: ScheduleEvent[] = [
   { id: 'e1', title: '장보기', kind: 'chore', importance: 'flexible', color: '#D6D4CD', start: '2026-12-03T13:00', end: '2026-12-03T15:00' },
   { id: 'e2', title: '카페 알바', kind: 'work', importance: 'must', color: '#111111', start: '2026-12-03T18:00', end: '2026-12-03T22:00' },
   // 금 12/4
-  { id: 'c3', title: '타이포그래피', kind: 'class', importance: 'must', place: 'A301', start: '2026-12-04T10:30', end: '2026-12-04T12:30' },
+  { id: 'c3', title: '타이포그래피', kind: 'class', importance: 'must', place: 'A301', start: '2026-12-04T09:30', end: '2026-12-04T12:30' },
   { id: 'c7', title: '디자인 세미나', kind: 'class', importance: 'must', place: '인문관 105', start: '2026-12-04T13:00', end: '2026-12-04T16:00' },
   { id: 'e3', title: '동아리 회의', kind: 'appointment', importance: 'flexible', color: '#0BD4C0', start: '2026-12-04T19:00', end: '2026-12-04T21:00' },
   // 과제
-  { id: 'a0', title: 'UX 리서치 발표 준비', kind: 'assignment', importance: 'must', taskType: '발표 준비', deadline: '2026-12-03T23:00', estimate: 7, progress: 0 },
+  // 피그마 달력1 상태: 수요일 친구 약속이 이미 들어가 있어서 금요일 레포트가 위험(-3h)
+  { id: 'p0', title: '친구 약속', kind: 'appointment', importance: 'flexible', start: '2026-12-02T19:00', end: '2026-12-02T22:00' },
+  { id: 'a0', title: 'UX 리서치 발표 준비', kind: 'assignment', importance: 'must', taskType: '발표 준비', deadline: '2026-12-03T23:00', estimate: 6, progress: 0 },
   { id: 'a1', title: '디자인사 레포트', kind: 'assignment', importance: 'must', taskType: '레포트', deadline: '2026-12-04T18:00', estimate: 4.5, progress: 0 },
-  { id: 'a2', title: '편집디자인 포트폴리오', kind: 'assignment', importance: 'must', taskType: '포트폴리오', deadline: '2026-12-11T18:00', estimate: 10, progress: 0 },
-  { id: 'a3', title: '타이포 기말 과제', kind: 'assignment', importance: 'must', taskType: '레포트', deadline: '2026-12-18T18:00', estimate: 8, progress: 0 },
+  { id: 'a2', title: '편집디자인 포트폴리오', kind: 'assignment', importance: 'must', taskType: '포트폴리오', deadline: '2026-12-12T18:00', estimate: 10, progress: 0 },
+  { id: 'a3', title: '타이포 기말 과제', kind: 'assignment', importance: 'must', taskType: '레포트', deadline: '2026-12-10T18:00', estimate: 34, progress: 0 },
   // 다음 주 이후
   { id: 'c4', title: '타이포그래피', kind: 'class', importance: 'must', place: 'A301', start: '2026-12-09T09:00', end: '2026-12-09T11:00' },
   { id: 'c5', title: '타이포그래피', kind: 'class', importance: 'must', place: 'A301', start: '2026-12-11T10:30', end: '2026-12-11T12:30' },
