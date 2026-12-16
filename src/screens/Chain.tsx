@@ -183,8 +183,11 @@ function NoAltScreen() {
       <View style={[A(59), { left: 0, right: 0, paddingHorizontal: 28 }]}><TopBar onBack={cancelPending} /></View>
       <KeyDomino type="penguin" width={70} k={k} frames={NA_PENGUIN} id="na0" dy={dy} />
       <KeyDomino type="star" width={68} k={k} frames={NA_STAR} id="na1" dy={dy} />
-      <Text style={[A(287), { left: 34, fontFamily: fonts.numMedium, fontSize: 65, lineHeight: 77, color: colors.magenta }]}>{fmtH(short)}h</Text>
-      <Text style={[A(330), { left: 131, fontFamily: fonts.titleRegular, fontSize: 23, lineHeight: 27, color: '#000' }]}>부족해요</Text>
+      {/* 숫자가 길어지면(6.5h) '부족해요'가 옆으로 밀려요 — 간격 8, 아래 기준선 맞춤 */}
+      <View style={[A(287), { left: 34, flexDirection: 'row', alignItems: 'flex-end' }]}>
+        <Text style={{ fontFamily: fonts.numMedium, fontSize: 65, lineHeight: 77, color: colors.magenta }}>{fmtH(short)}h</Text>
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 23, lineHeight: 27, color: '#000', marginLeft: 8, marginBottom: 7 }}>부족해요</Text>
+      </View>
       <Text style={[A(383), { left: 34, fontFamily: fonts.title, fontSize: 30, lineHeight: 36, color: '#000' }]}>옮길 수 있는 일정으로{'\n'}부족해요</Text>
       <Text style={[A(470), { left: 38, fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: '#000' }]}>남은 일정이 모두 ‘꼭’ 일정이거나{'\n'}수업 · 알바처럼 고정된 일정이에요</Text>
       {sug?.moveNewTo && event.start && event.end ? <>

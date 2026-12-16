@@ -189,7 +189,11 @@ export function CalendarScreen() {
 function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: number; m: number; risks: Record<string, Risk>; onPrev: () => void; onNext: () => void; onPick: (d: string) => void; selected?: string }) {
   const [pick, setPick] = useState<null | 'danger' | 'all' | 'tight'>(null);
   const onStat = (k: 'danger' | 'all' | 'tight') => setPick(pick === k ? null : k);
-  const { events, statuses, today, navigate } = useApp();
+  const { events, statuses: all, today, navigate } = useApp();
+  // 아래 위험·마감·빠듯 숫자와 목록은 지금 보고 있는 달의 마감만 세요
+  const ym = `${y}-${pad(m)}`;
+  const statuses = all.filter(s => s.task.deadline!.slice(0, 7) === ym);
+  useEffect(() => { setPick(null); }, [ym]);
   const n = daysInMonth(y, m); const first = firstWeekday(y, m);
   const cells: (number | 0)[] = [...Array(first).fill(0), ...Array.from({ length: n }, (_, k) => k + 1)];
   while (cells.length % 7) cells.push(0);
@@ -375,6 +379,8 @@ const KIND_BLOCK: Record<string, { bg: string; fg: string }> = {
 function WeekView({ onPick }: { onPick: (d: string) => void }) {
   const { today, events, statuses, navigate } = useApp();
   const [anchor, setAnchor] = useState(today);
+  // 누른 날이 선택돼요 (처음엔 오늘): 검정 원 + 흰 숫자, 그 날 세로줄은 옅은 회색
+  const [sel, setSel] = useState(today);
   const sun = addDays(anchor, -info(anchor).wd);
   const days = Array.from({ length: 7 }, (_, k) => addDays(sun, k));
   const mi = info(addDays(sun, 3));
@@ -386,18 +392,19 @@ function WeekView({ onPick }: { onPick: (d: string) => void }) {
       <HLine mt={15} />
       <View style={{ marginTop: 43, flexDirection: 'row', marginLeft: 22 }}>
         {days.map((d, k) => {
-          const isT = d === today; const dg = risks[d] === 'danger';
+          const isT = d === today; const dg = risks[d] === 'danger'; const on = d === sel;
           return (
-            <Pressable key={d} onPress={() => onPick(d)} style={{ width: 45, alignItems: 'center' }}>
+            <Pressable key={d} onPress={() => { setSel(d); onPick(d); }} accessibilityLabel={`${info(d).m}월 ${info(d).d}일`} style={{ width: 45, alignItems: 'center' }}>
               <Text style={{ fontFamily: F.suitM, fontSize: 12, lineHeight: 15, color: k === 0 ? '#E0457B' : '#8E8E98' }}>{WD[k]}</Text>
-              <View style={{ marginTop: 4, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: isT ? colors.mint : dg ? colors.magenta : 'transparent' }}>
-                <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: isT || dg ? '#fff' : '#111' }}>{info(d).d}</Text>
+              <View style={{ marginTop: 4, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#111111' : isT ? colors.mint : dg ? colors.magenta : 'transparent', borderWidth: on && (isT || dg) ? 2 : 0, borderColor: isT ? colors.mint : colors.magenta }}>
+                <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: on || isT || dg ? '#fff' : '#111' }}>{info(d).d}</Text>
               </View>
             </Pressable>
           );
         })}
       </View>
       <View style={{ marginTop: 5, height: (H1 - H0) * RH + 1 }}>
+        {days.includes(sel) ? <View pointerEvents="none" style={{ position: 'absolute', left: 22 + days.indexOf(sel) * 45, width: 44, top: 0, bottom: 0, borderRadius: 8, backgroundColor: '#F4F4F7' }} /> : null}
         {Array.from({ length: H1 - H0 + 1 }, (_, k) => (
           <View key={k} style={{ position: 'absolute', top: k * RH, left: 0, right: 0, flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ width: 22, fontFamily: F.suit, fontSize: 10, color: '#A3A3AC', marginTop: -12 }}>{H0 + k}</Text>
