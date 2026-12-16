@@ -155,7 +155,7 @@ function OrbHint() {
 
 // ───────── 달력 탭 (한 달 · 주간 · 1년) ─────────
 export function CalendarScreen() {
-  const { calMode, setCalMode, today, events, statuses, navigate, reset } = useApp();
+  const { calMode, setCalMode, today, events, statuses, navigate, reset, route } = useApp();
   const top = useTop();
   const t = info(today);
   const [ym, setYm] = useState({ y: t.y, m: t.m });
@@ -163,6 +163,8 @@ export function CalendarScreen() {
   const [sheet, setSheet] = useState<string | null>(null);
   const [sel, setSel] = useState<string | undefined>(undefined);
   const risks = useMemo(() => riskByDate(statuses), [statuses]);
+  // 다른 탭에 갔다 오면 다시 오늘이 선택된 이번 달로 돌아와요 (다른 날 선택은 그때만)
+  useEffect(() => { if (route.name === 'calendar') { setSel(undefined); setSheet(null); setYm({ y: t.y, m: t.m }); } }, [route]);
   const moveMonth = (d: number) => { let m = ym.m + d, y = ym.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } setYm({ y, m }); };
   const pick = (m: CalMode) => { setDial(false); if (m === 'day') { reset([{ name: 'calendar' }, { name: 'day', date: today }]); return; } setCalMode(m); };
   return (
@@ -218,7 +220,8 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
               let mark: React.ReactNode = null; let numColor = '#000';
               if (isT && risk === 'danger') { mark = <View style={{ position: 'absolute', left: 3, top: 1 }}><DangerStar8 size={32} /></View>; numColor = '#000'; }
               else if (isT && risk === 'tight') { mark = <View style={{ position: 'absolute', left: 6.5, top: 4 }}><TightStar4 size={24} color="#FFFFFF" /></View>; numColor = '#000'; }
-              else if (isT) { mark = <View style={[st.dot25, { backgroundColor: colors.mint }]} />; numColor = '#000'; }
+              else if (isT && has) { mark = <View style={[st.dot25, { backgroundColor: colors.blue }]} />; numColor = '#fff'; } // 안전(파란 원)은 선택돼도 그대로
+              else if (isT) { mark = <View style={[st.dot25, { backgroundColor: colors.mint }]} />; numColor = '#000'; } // 일정 없는 빈 날만 민트
               else if (risk === 'danger') { mark = <View style={{ position: 'absolute', left: 3, top: 1 }}><DangerStar8 size={32} /></View>; numColor = '#fff'; }
               else if (risk === 'tight') { mark = <View style={{ position: 'absolute', left: 6.5, top: 4 }}><TightStar4 size={24} /></View>; numColor = '#fff'; }
               else if (has) { mark = <View style={[st.dot25, { backgroundColor: colors.blue }]} />; numColor = '#fff'; }

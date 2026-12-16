@@ -282,7 +282,8 @@ export function AlternativesScreen() {
 
 // ── 직접 조정하기 (237:4904) ──
 export function AdjustScreen() {
-  const { pending, settings, now, pace, events, applyCustom, navigate, updateEvent } = useApp();
+  const { pending, settings, now, pace, events: all, applyCustom, navigate, updateEvent } = useApp();
+  const events = pending?.replaced ? all.filter(e => e.id !== pending.replaced) : all;
   const [impTab, setImpTab] = useState<'flexible' | 'must'>('flexible');
   const ev = pending?.event;
   const m0 = pending?.preview.main;

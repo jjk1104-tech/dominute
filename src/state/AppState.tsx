@@ -20,7 +20,7 @@ export type Route =
   | { name: 'detail'; id: string } | { name: 'done'; id: string };
 
 export interface AltOption { id: string; title: string; desc: string; gain: number; moves: Alternative['moves']; sleepCut: number; moveNewTo?: string; recommended?: boolean }
-export interface Pending { event: ScheduleEvent; preview: Preview; alt: Alternative; options: AltOption[] }
+export interface Pending { event: ScheduleEvent; preview: Preview; alt: Alternative; options: AltOption[]; replaced?: string }
 export interface AppliedInfo { option: AltOption; task: ScheduleEvent; added: ScheduleEvent; before: number; after: number; needed: number; prev: { events: ScheduleEvent[]; settings: Settings } }
 export interface Toast { message: string; action?: { label: string; onPress: () => void } }
 export interface ParsedClass { title: string; days: number[]; from: string; to: string; place?: string; repeat?: 'weekly' | 'biweekly' | 'weeks'; weeks?: number[] }
@@ -114,7 +114,6 @@ function useAppValue() {
   };
   const fmt = (h: number) => (Math.round(h * 2) / 2).toString();
 
-  const removedDemo = useRef<ScheduleEvent | undefined>(undefined);
   const submitEvent = useCallback((e: Omit<ScheduleEvent, 'id'>, opt?: { replaceId?: string }) => {
     const ev: ScheduleEvent = { ...e, id: newId() };
     if (ev.allDay || ev.kind === 'assignment' || !ev.start) {
@@ -125,10 +124,10 @@ function useAppValue() {
     // 발표용 데모: 달력은 피그마처럼 '친구 약속이 들어간 상태'로 시작하고, 같은 약속을 다시 넣으면 넣기 전 기준으로 미리 보여줘요
     const dup = opt?.replaceId ? events.find(x => x.id === opt.replaceId) : demo ? events.find(x => x.title === ev.title && x.start === ev.start && x.end === ev.end) : undefined;
     const base = dup ? events.filter(x => x !== dup) : events;
-    if (dup) { setEvents(base); removedDemo.current = dup; }
+    // 미리보기만 해요: 실제 일정은 '적용'이나 '그래도 추가'를 누르기 전까지 그대로예요
     const preview = previewAdd(ev, base, settings, now, pace);
     if (preview.risk !== 'danger' || !preview.main) {
-      setEvents(es => [...es, ev]);
+      setEvents(es => [...es.filter(x => x.id !== dup?.id), ev]);
       reset([{ name: 'calendar' }, { name: 'day', date: dateOf(ev.start) }]);
       showToast(preview.risk === 'tight'
         ? { message: `빠듯해요 · ${preview.main!.task.title} 여유 ${fmt(preview.main!.remaining - preview.main!.needed)}시간` }
@@ -136,7 +135,7 @@ function useAppValue() {
       return;
     }
     const alt = findAlternative(preview.main.task, ev, base, settings, now, pace);
-    setPending({ event: ev, preview, alt, options: buildOptions(preview.main.task, ev, alt) });
+    setPending({ event: ev, preview, alt, options: buildOptions(preview.main.task, ev, alt), replaced: dup?.id });
     navigate({ name: 'checking' });
   }, [events, settings, now, pace, back, reset, navigate, showToast, demo]);
 
@@ -153,7 +152,8 @@ function useAppValue() {
     if (!pending) return;
     const { preview } = pending; const event = override ?? pending.event; const task = preview.main!.task;
     const prev = { events, settings };
-    let next = applyMoves(events, opt.moves);
+    const cur = pending.replaced ? events.filter(x => x.id !== pending.replaced) : events;
+    let next = applyMoves(cur, opt.moves);
     let added = event;
     if (opt.moveNewTo && event.start && event.end) added = { ...event, start: opt.moveNewTo, end: fromHours(toHours(opt.moveNewTo) + toHours(event.end) - toHours(event.start)) };
     next = [...next, added];
@@ -176,11 +176,11 @@ function useAppValue() {
 
   const forceAdd = useCallback(() => {
     if (!pending) return;
-    setEvents(es => [...es, pending.event]); const d = dateOf(pending.preview.main!.task.deadline!);
+    setEvents(es => [...es.filter(x => x.id !== pending.replaced), pending.event]); const d = dateOf(pending.preview.main!.task.deadline!);
     setPending(undefined); reset([{ name: 'calendar' }, { name: 'day', date: d }]);
     showToast({ message: '추가했어요 · 위험한 일정이 있어요' });
   }, [pending, reset, showToast]);
-  const cancelPending = useCallback(() => { const r = removedDemo.current; if (r) { setEvents(es => (es.some(x => x.id === r.id) ? es : [...es, r])); removedDemo.current = undefined; } setPending(undefined); reset({ name: 'calendar' }); }, [reset]);
+  const cancelPending = useCallback(() => { setPending(undefined); reset({ name: 'calendar' }); }, [reset]);
   const undoApplied = useCallback(() => {
     if (!applied) return; setEvents(applied.prev.events); setSettings(applied.prev.settings); setChains(c => c.slice(1));
     setApplied(undefined); reset({ name: 'calendar' }); showToast({ message: '되돌렸어요' });
