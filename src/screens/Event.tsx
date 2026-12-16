@@ -73,7 +73,7 @@ export function DetailScreen({ id }: { id: string }) {
     </Screen>
       {/* 삭제 확인 (229:2093 confirmSheet) */}
       <Sheet visible={confirm} onClose={() => setConfirm(false)}>
-        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, lineHeight: 38, letterSpacing: -0.84, color: '#111', marginTop: 24, marginLeft: 4 }}>이 일정을 삭제할까요?</Text>
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, lineHeight: 38, letterSpacing: -0.84, color: '#111', marginTop: 30, marginLeft: 4 }}>이 일정을 삭제할까요?</Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, letterSpacing: -0.16, color: '#111', marginTop: 12, marginBottom: 32 }}>{ev.kind === 'assignment' ? `${ev.title.split(' ').slice(-1)[0]} 작업 시간도 같이 지워져요.` : '삭제하면 남은 시간을 다시 계산해요.'}</Text>
         <Pressable onPress={() => { setConfirm(false); deleteEvent(id); back(); showToast({ message: '삭제했어요' }); }} style={{ height: 55, borderRadius: 27.5, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,255,246,0.1)', boxShadow: 'inset 0px 1px 4px #0BD4C0, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any}><Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.mint }}>삭제</Text></Pressable>
         <Pressable onPress={() => setConfirm(false)} style={{ marginTop: 7, marginHorizontal: 0.5, height: 56, borderRadius: 999, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: '0px 6px 16px rgba(5,26,23,0.08), 0px 1px 2px rgba(0,0,0,0.04)' } as any}><Text style={{ fontFamily: fonts.title, fontSize: 15, color: '#111' }}>취소</Text></Pressable>

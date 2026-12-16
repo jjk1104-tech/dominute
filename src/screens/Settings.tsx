@@ -9,7 +9,8 @@ import { DominoArt, DominoType } from '../components/Domino';
 import { colors, fonts, type } from '../theme';
 import { useApp } from '../state/AppState';
 import { paceFor, fmtH } from '../lib/chain';
-import { dotDate } from '../lib/time';
+import { dotDate, timeOf } from '../lib/time';
+import { DangerStar8 } from '../components/fig';
 import type { Settings } from '../data/types';
 
 export function SettingsScreen() {
@@ -41,6 +42,19 @@ export function SettingsScreen() {
 
 // 설정 상세 공통 (피그마 S-01~09)
 const CAP = { fontFamily: fonts.regular, fontSize: 12, lineHeight: 15, color: '#6B6B75' } as const;
+// 설정 상세 공통 (피그마 S-04~06): 머리글 · 카드 · 51×31 토글
+const SCARD = { backgroundColor: '#FBFBFB', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.07), inset 0px 1px 4px #FFFFFF' } as any;
+function SHead({ label, title, mt }: { label: string; title: string; mt: number }) {
+  return <View style={{ marginTop: mt, marginLeft: 1 }}>
+    <Text style={{ fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, letterSpacing: 0.96, color: '#6B6B75' }}>{label}</Text>
+    <Text style={{ fontFamily: fonts.semibold, fontSize: 28, lineHeight: 35, letterSpacing: -0.84, color: '#111', marginTop: 6 }}>{title}</Text>
+  </View>;
+}
+function Tog51({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return <Pressable onPress={() => onChange(!value)} style={{ width: 51, height: 31, borderRadius: 15.5, backgroundColor: value ? colors.mint : '#D6D4CD', justifyContent: 'center' }}>
+    <View style={{ position: 'absolute', left: value ? 22 : 2, width: 27, height: 27, borderRadius: 13.5, backgroundColor: '#fff', boxShadow: '0px 1px 3px rgba(0,0,0,0.15)' } as any} />
+  </Pressable>;
+}
 function DHead({ label, title }: { label: string; title: string }) {
   return <View style={{ marginTop: -5, marginBottom: 37, marginLeft: 1 }}><Text style={{ fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.6, color: '#6B6B75' }}>{label}</Text><Text style={{ fontFamily: fonts.semibold, fontSize: 28, lineHeight: 35, color: '#111', marginTop: 6 }}>{title}</Text></View>;
 }
@@ -57,7 +71,8 @@ function MintStepper({ value, onChange, min, max }: { value: number; onChange: (
 }
 
 export function SettingDetailScreen({ k }: { k: string }) {
-  const { settings, setSettings, back, showToast, pace, setPace, chains, demo } = useApp();
+  const { settings, setSettings, back, showToast, pace, setPace, chains, demo, events, now } = useApp();
+  const [cals, setCals] = useState([true, true, false]); const [auto, setAuto] = useState(true); const [synced, setSynced] = useState(timeOf(now));
   const [s, setS] = useState<Settings>(settings);
   const save = () => { setSettings(s); back(); showToast({ message: '저장했어요 · 남은 시간을 다시 계산했어요' }); };
   const Big = ({ label, title, value, onChange, cap, chips, rows }: { label: string; title: string; value: number; onChange: (v: number) => void; cap: string; chips?: number[]; rows?: [string, string][] }) => (
@@ -84,14 +99,39 @@ export function SettingDetailScreen({ k }: { k: string }) {
   );
   if (k === 'cap') return <Big label="WORK CAP" title="하루 작업 상한" value={s.workCap} onChange={v => setS({ ...s, workCap: v })} chips={[4, 6, 8, 10]} cap={`하루에 과제에 쓸 수 있는 최대 시간이에요. 빈 시간이 더 많아도 계산에는 하루 ${s.workCap}시간까지만 넣어요.`} />;
   if (k === 'buffer') return <Big label="BUFFER" title="기본 버퍼" value={s.bufferHours} onChange={v => setS({ ...s, bufferHours: v })} rows={[['밥', `${fmtH(s.bufferHours * 0.5)}시간`], ['이동', `${fmtH(s.bufferHours / 3)}시간`], ['휴식', `${fmtH(s.bufferHours / 6)}시간`]]} cap={`일정이 없는 시간에서도 하루 ${s.bufferHours}시간은 쓰지 못하는 시간으로 빼 둬요.`} />;
-  if (k === 'calendar') return (
-    <Screen scroll footer={<Button kind="secondary" label={s.calendarConnected ? '지금 동기화' : '연결하기'} onPress={() => { setS({ ...s, calendarConnected: true }); setSettings({ ...s, calendarConnected: true }); showToast({ message: '폰 캘린더 연결은 준비 중이에요' }); }} />}>
-      <TopBar /><DHead label="CALENDAR" title={`폰 캘린더 연결`} />
-      <Card style={{ paddingVertical: 16 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s.calendarConnected ? colors.mint : colors.gray2 }} /><Text style={type.subtitle}>{s.calendarConnected ? '연결됨' : '연결 안 됨'}</Text></View></Card>
-      <Text style={[CAP, { marginTop: 16 }]}>가져온 일정은 모두 "옮길 수 있음"으로 들어와요. 달력에서 하나씩 바꿀 수 있어요.</Text>
-      {s.calendarConnected ? <TextLink label="연결 해제" color={colors.magenta} onPress={() => { setS({ ...s, calendarConnected: false }); setSettings({ ...s, calendarConnected: false }); }} style={{ marginTop: 20 }} /> : null}
-    </Screen>
-  );
+  if (k === 'calendar') {
+    // S-04 폰 캘린더 연결 (371:364)
+    const on = s.calendarConnected;
+    const n = events.filter(e => e.kind !== 'class').length;
+    return (
+      <Screen scroll footer={<View style={{ marginBottom: 24 }}>
+        <Button label={on ? '지금 동기화' : '연결하기'} onPress={() => { setS({ ...s, calendarConnected: true }); setSettings({ ...s, calendarConnected: true }); setSynced(timeOf(now)); showToast({ message: on ? '동기화했어요' : '폰 캘린더를 연결했어요' }); }} />
+        {on ? <Pressable onPress={() => { setS({ ...s, calendarConnected: false }); setSettings({ ...s, calendarConnected: false }); }} style={{ alignSelf: 'center', marginTop: 14 }}><Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, color: colors.magenta, textDecorationLine: 'underline' }}>연결 해제</Text></Pressable> : null}
+      </View>}>
+        <TopBar /><SHead label="CALENDAR" title="폰 캘린더 연결" mt={-3} />
+        <View style={[SCARD, { marginTop: 24, height: 81, borderRadius: 100, paddingLeft: 29, justifyContent: 'center' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <DangerStar8 size={18} color={on ? colors.magenta : '#C5C5C5'} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 18, lineHeight: 22, color: '#111', marginLeft: 5 }}>{on ? '연결됨' : '연결 안 됨'}</Text>
+          </View>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 16, color: '#6B6B75', marginTop: 6, marginLeft: 2 }}>{on ? `일정 ${n}개 가져옴 · 마지막 동기화 오늘 ${synced}` : '연결하면 폰 캘린더 일정을 가져와요'}</Text>
+        </View>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: '#111', marginTop: 25 }}>가져올 캘린더</Text>
+        <View style={[SCARD, { marginTop: 10, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 6, boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.07)' } as any]}>
+          {(['개인', '학교', '공휴일'] as const).map((c, i) => (
+            <View key={c}>
+              {i ? <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.08)' }} /> : null}
+              <View style={{ height: 52, flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>{c}</Text>
+                <Tog51 value={cals[i]} onChange={v => setCals(cals.map((x, j) => (j === i ? v : x)))} />
+              </View>
+            </View>
+          ))}
+        </View>
+        <Text style={[CAP, { marginTop: 24 }]}>가져온 일정은 모두 "옮길 수 있음"으로 들어와요. 달력에서 하나씩 바꿀 수 있어요.</Text>
+      </Screen>
+    );
+  }
   if (k === 'chains') {
     // S-05 막아 낸 연쇄 (371:396)
     const n = chains.length + (demo ? 9 : 0);
@@ -129,13 +169,32 @@ export function SettingDetailScreen({ k }: { k: string }) {
     );
   }
   if (k.startsWith('pace:')) {
-    const t = k.slice(5); const recs = pace.filter(p => p.taskType === t);
+    // S-06 내 속도 (371:433)
+    const t = k.slice(5); const recs = pace.filter(p => p.taskType === t); const r = paceFor(t, pace).toFixed(1);
     return (
-      <Screen scroll><TopBar /><DHead label="MY PACE" title={`${t} 속도`} />
-        <Card style={{ paddingVertical: 20 }}><Text style={{ fontFamily: fonts.num, fontSize: 72 }}>×{paceFor(t, pace).toFixed(1)}</Text><Text style={CAP}>{t}는 예상보다 {paceFor(t, pace).toFixed(1)}배 걸렸어요. 다음 예상 시간에 자동으로 곱해요.</Text></Card>
-        <Section title="완료 기록" style={{ marginTop: 22 }}><Card><Rows items={recs.map((r, i) => <Row key={i} label={r.title ?? t} value={r.estimate ? `${fmtH(r.estimate)}h → ${fmtH(r.actual ?? r.estimate)}h` : `×${r.ratio}`} />)} /></Card>
-          <Text style={[CAP, { marginTop: 8 }]}>기록이 3번 이상 쌓이면 반영돼요.</Text></Section>
-        <TextLink label="기록 초기화" color={colors.magenta} onPress={() => { setPace(pace.filter(p => p.taskType !== t)); back(); }} />
+      <Screen scroll><TopBar /><SHead label="MY PACE" title={`${t.replace(/ 준비$/, '')} 속도`} mt={-6} />
+        <View style={[SCARD, { marginTop: 24, paddingHorizontal: 16, paddingTop: 22, paddingBottom: 22 }]}>
+          <Text style={{ fontFamily: fonts.numSemibold, fontSize: 28, lineHeight: 33, letterSpacing: -0.84, color: colors.magenta }}>×{r}</Text>
+          <Text style={[CAP, { marginTop: 8 }]}>{t}는 예상보다 {r}배 오래 걸렸어요. 다음 {t}의 예상 시간에 자동으로 곱해요.</Text>
+        </View>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: '#111', marginTop: 24 }}>완료 기록</Text>
+        <View style={[SCARD, { marginTop: 10, paddingHorizontal: 16, paddingVertical: 6 }]}>
+          {recs.length ? recs.map((x, i) => (
+            <View key={i}>
+              {i ? <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.08)' }} /> : null}
+              <View style={{ height: 52, flexDirection: 'row', alignItems: 'center' }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>{x.title ?? t}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>{x.estimate ? `${fmtH(x.estimate)}h → ${fmtH(x.actual ?? x.estimate)}h` : `×${x.ratio}`}</Text>
+              </View>
+            </View>
+          )) : <View style={{ height: 52, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>아직 기록이 없어요</Text></View>}
+        </View>
+        <Text style={[CAP, { marginTop: 10 }]}>기록이 3번 이상 쌓이면 반영돼요. 평균을 소수점 한 자리로 반올림해요.</Text>
+        <View style={[SCARD, { marginTop: 22, height: 66, borderRadius: 133, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center' }]}>
+          <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>자동 반영</Text>
+          <Tog51 value={auto} onChange={setAuto} />
+        </View>
+        <Pressable onPress={() => { setPace(pace.filter(p => p.taskType !== t)); back(); }} style={{ alignSelf: 'center', marginTop: 22 }}><Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 17, color: '#6B6B75', textDecorationLine: 'underline' }}>기록 초기화</Text></Pressable>
       </Screen>
     );
   }

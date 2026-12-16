@@ -14,6 +14,7 @@ import type { Risk, ScheduleEvent } from '../data/types';
 import { addDays, daysInMonth, dateOf, dotDate, firstWeekday, info, MONTH_EN, pad, timeOf, WD, ymd } from '../lib/time';
 import { fmtH, riskByDate, toHours } from '../lib/chain';
 import { usePinTop } from '../components/ui';
+import { urlFlag } from '../lib/screen';
 
 const F = {
   suitL: fonts.light, suit: fonts.regular, suitM: fonts.medium, suitSB: fonts.semibold, suitB: fonts.bold,
@@ -251,10 +252,11 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
       {pick ? (() => {
         const list = statuses.filter(x => (pick === 'all' ? true : x.risk === pick)).sort((a, b) => a.task.deadline!.localeCompare(b.task.deadline!));
         // 위험 = 분홍 카드, 빠듯 = 검정 카드, 마감 = 민트 카드
-        const red = pick === 'danger' || pick === 'tight'; const fg = red ? '#fff' : '#000';
+        // 위험 = 분홍 카드, 빠듯 = 효과 있는 흰 카드, 마감 = 민트 카드
+        const red = pick === 'danger'; const fg = red ? '#fff' : '#000';
         const tagOf = (r: Risk) => (r === 'danger' ? '위험' : r === 'tight' ? '빠듯' : '안정');
         return (
-          <View style={[st.upcoming, pick === 'danger' && { backgroundColor: colors.magenta }, pick === 'tight' && { backgroundColor: '#111' }]}>
+          <View style={[st.upcoming, pick === 'danger' && { backgroundColor: colors.magenta }, pick === 'tight' && ({ backgroundColor: '#FBFBFB', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any)]}>
             <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: fg }}>{pick === 'danger' ? '위험한 마감' : pick === 'tight' ? '빠듯한 마감' : '모든 마감'}</Text>
             {list.length ? list.map((s2, i) => {
               const short = s2.needed - s2.remaining; const dd = Math.round((toHours(dateOf(s2.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
@@ -270,7 +272,7 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
                 </Pressable>
               );
             }) : <Text style={{ fontFamily: F.suit, fontSize: 14, color: fg, marginTop: 20 }}>{pick === 'danger' ? '위험한 마감이 없어요' : pick === 'tight' ? '빠듯한 마감이 없어요' : '마감이 없어요'}</Text>}
-            <Pressable onPress={() => setPick(null)} style={{ alignSelf: 'flex-start', marginTop: 22, height: 29, paddingHorizontal: 13, borderRadius: 14.5, backgroundColor: red ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.55)', justifyContent: 'center' }}>
+            <Pressable onPress={() => setPick(null)} style={{ alignSelf: 'flex-start', marginTop: 22, height: 29, paddingHorizontal: 13, borderRadius: 14.5, backgroundColor: red ? 'rgba(255,255,255,0.25)' : pick === 'tight' ? '#F2F2F5' : 'rgba(255,255,255,0.55)', justifyContent: 'center' }}>
               <Text style={{ fontFamily: F.suitM, fontSize: 13, color: fg }}>×  닫기</Text>
             </Pressable>
           </View>
@@ -476,7 +478,7 @@ export function TodayScreen() {
   const { today, now, events, statuses, navigate, reset, setCalMode, reviewDanger } = useApp();
   const top = useTop();
   const [dial, setDial] = useState(false);
-  const list = eventsOn(events, today).filter(e => !e.allDay);
+  const list = urlFlag('emptyday') ? [] : eventsOn(events, today).filter(e => !e.allDay);
   const i = info(today);
   const nowH = toHours(now);
   const leftH = list.reduce((s, e) => { if (!e.start || !e.end) return s; const a = Math.max(toHours(e.start), nowH), b = toHours(e.end); return s + Math.max(0, b - a); }, 0);

@@ -8,6 +8,7 @@ import { Button, Card, Divider, Row, Rows, Screen, Slider, TextLink, TopBar, Pil
 import { DominoArt, Domino, DominoType, dominoFor } from '../components/Domino';
 import { colors, fonts, radius, shadow, type } from '../theme';
 import { useApp } from '../state/AppState';
+import { urlFlag } from '../lib/screen';
 import { CalendarScreen } from './Calendar';
 import { breakdownFor, fmtH, fromHours, paceFor, toHours } from '../lib/chain';
 import { addDays, dateOf, dotDate, shortWhen, timeOf, wdKo, eul } from '../lib/time';
@@ -96,7 +97,7 @@ export function WarningScreen() {
     ]).start();
   }, []);
   if (!pending) return <CalendarScreen />;
-  if (!pending.alt.found) return <NoAltScreen />;
+  if (!pending.alt.found || urlFlag('noalt')) return <NoAltScreen />;
   const { event, preview, alt, options } = pending; const main = preview.main!;
   const short = Math.max(0, main.needed - main.remaining);
   const others = preview.affected.filter(a => a.id !== main.task.id && a.id !== event.id);
@@ -308,51 +309,50 @@ export function AdjustScreen() {
   const after = events.map(e => (moved[e.id] && e.start ? { ...e, start: fromHours(toHours(e.start) + 24 * 3), end: e.end ? fromHours(toHours(e.end) + 24 * 3) : e.end } : e));
   const rem = breakdownFor(m.task, [...after, changed], settings, now, pace).remaining;
   const short = m.needed - rem;
+  const need = Math.max(m.needed, rem, 1);
   return (
     <Screen scroll footer={<><Button label={short > 0.05 ? '부족해도 이대로 추가' : '이대로 추가'} onPress={() => applyCustom(len, day)} /><TextLink label="대안 다시보기" onPress={() => navigate({ name: 'alternatives' })} style={{ marginTop: -2 }} /></>}>
+      {/* 237:4904 직접 조정하기 — 왼쪽 정렬선: 머리글·슬라이더·목록 모두 x38 (카드 안 글자는 x52) */}
       <TopBar />
-      <View style={{ paddingLeft: 6 }}>
-        <Hero label="ADJUST" title="직접 조정하기" style={{ marginBottom: 0, marginLeft: -2 }} />
+      <View style={{ paddingLeft: 10 }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, letterSpacing: 1.12, color: '#000' }}>ADJUST</Text>
+        <Text style={{ fontFamily: fonts.title, fontSize: 35, lineHeight: 42, color: '#000', marginTop: 6, marginLeft: -4 }}>직접 조정하기</Text>
         <Text style={[T.light14, { marginTop: 15 }]}>바꾸는 즉시 다시 계산해요</Text>
-        {/* 중요도 탭: 마감 전 일정을 '옮길 수 있음 / 꼭'으로 나눠 보고 바꿔요 */}
-        <View style={{ flexDirection: 'row', gap: 9, marginTop: 22 }}>
+        {/* 중요도 탭 (요청으로 추가): 마감 전 일정을 '옮길 수 있음 / 꼭'으로 나눠 봐요 */}
+        <View style={{ flexDirection: 'row', gap: 9, marginTop: 16 }}>
           {([['flexible', '옮길 수 있음'], ['must', '꼭']] as const).map(([k, l]) => <Pill key={k} label={`${l} ${before.filter(e => e.importance === k).length}`} selected={impTab === k} onPress={() => setImpTab(k)} />)}
         </View>
       </View>
-      <View style={[st.adjCard, CARD, { marginTop: 28 }, short <= 0.05 && { backgroundColor: colors.blue }]}>
+      <View style={{ marginTop: 22, height: 100, borderRadius: 25, paddingLeft: 23, paddingTop: 22, backgroundColor: short > 0.05 ? colors.magenta : colors.blue, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 2px 6px rgba(17,17,17,0.18)' } as any}>
         <Text style={[T.p20, { color: '#fff' }]}>{short > 0.05 ? `${fmtH(short)}시간 부족해요` : '이제 괜찮아요'}</Text>
         <Text style={[T.light14, { color: '#fff', marginTop: 14 }]}>{m.task.title} 마감까지 쓸 수 있는 {fmtH(rem)}시간</Text>
       </View>
-      <View style={{ paddingHorizontal: 10 }}>
-        <View style={{ marginTop: 32, flexDirection: 'row' }}><Text style={[T.light14, { flex: 1 }]}>새 {KIND_WORD[ev.kind] ?? '일정'} 길이</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{len}시간 · {timeOf(changed.start)} - {timeOf(changed.end)}</Text></View>
-        <View style={{ marginTop: 12 }}><Slider value={len} min={0.5} max={Math.max(len, 6)} onChange={setLen} /></View>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-          {[0, 1, 2, 3, 7].map(n => { const d = addDays(dateOf(ev.start!), n); return <Pill key={n} small selected={d === day} label={`${wdKo(d)} ${dotDate(d)}`} onPress={() => setDay(d)} />; })}
-        </View>
-        <View style={{ marginTop: 26, flexDirection: 'row' }}><Text style={[T.light14, { flex: 1 }]}>{m.task.title} 필요한 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#000' }}>{fmtH(m.needed)}시간</Text></View>
-        <View style={{ marginTop: 12, height: 7, borderRadius: 3.5, backgroundColor: '#E2E2E2' }}><View style={{ width: `${Math.min(100, (m.needed / Math.max(m.needed, rem, 1)) * 100)}%`, height: 7, borderRadius: 3.5, backgroundColor: colors.mint }} /></View>
-        <>
-          <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#000', marginTop: 56, marginLeft: -2 }}>{impTab === 'flexible' ? '마감 전 일정 옮기기' : "마감 전 '꼭' 일정"}</Text>
-          {!movable.length ? <Text style={[T.light14, { marginTop: 14, color: 'rgba(0,0,0,0.5)' }]}>{impTab === 'flexible' ? '옮길 수 있는 일정이 없어요' : "'꼭' 일정이 없어요"}</Text> : null}
-          {movable.map((e, i) => {
+      <View style={{ paddingLeft: 10, paddingRight: 9 }}>
+        <View style={{ marginTop: 32, flexDirection: 'row', alignItems: 'center' }}><Text style={[T.light14, { flex: 1 }]}>새 {KIND_WORD[ev.kind] ?? '일정'} 길이</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: '#000' }}>{fmtH(len)}시간 · {timeOf(changed.start)} - {timeOf(changed.end)}</Text></View>
+        <View style={{ marginTop: 10 }}><Slider value={len} min={0.5} max={Math.max(len, 6)} onChange={setLen} /></View>
+        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center' }}><Text style={[T.light14, { flex: 1 }]}>{m.task.title} 필요한 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: '#000' }}>{fmtH(m.needed)}시간</Text></View>
+        <View pointerEvents="none" style={{ marginTop: 10 }}><Slider value={m.needed} min={0} max={need * 2.15} onChange={() => {}} /></View>
+        <Text style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 16, color: '#000', marginTop: 44, marginLeft: -2 }}>{impTab === 'flexible' ? '마감 전 일정 옮기기' : "마감 전 '꼭' 일정"}</Text>
+        {!movable.length ? <Text style={[T.light14, { marginTop: 14, color: 'rgba(0,0,0,0.5)' }]}>{impTab === 'flexible' ? '옮길 수 있는 일정이 없어요' : "'꼭' 일정이 없어요"}</Text> : null}
+        <View style={{ marginTop: 0 }}>
+          {movable.map(e => {
             const on = !!moved[e.id];
             return (
               <View key={e.id}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 12, paddingBottom: 15 }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: on ? 'rgba(0,0,0,0.5)' : '#000' }}>{e.title}</Text>
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: '#000', marginTop: 7 }}>{on ? `> ${dotDate(addDays(dateOf(e.start!), 3))} (${wdKo(addDays(dateOf(e.start!), 3))}) ${timeOf(e.start!)}로 옮겨요` : `${dotDate(e.start!)} (${wdKo(e.start!)}) ${timeOf(e.start!)}-${timeOf(e.end!)}`}</Text>
+                    <Text style={{ fontFamily: fonts.semibold, fontSize: 15, lineHeight: 19, color: on ? 'rgba(0,0,0,0.5)' : '#000', textDecorationLine: on ? 'line-through' : 'none' }}>{e.title}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 17, color: '#000', marginTop: 7 }}>{on ? `> ${Number(addDays(dateOf(e.start!), 3).slice(5, 7))}월 ${Number(addDays(dateOf(e.start!), 3).slice(8, 10))}일 (${wdKo(addDays(dateOf(e.start!), 3))}) ${timeOf(e.start!)}로 옮겨요` : `${Number(e.start!.slice(5, 7))}월 ${Number(e.start!.slice(8, 10))}일 (${wdKo(e.start!)}) ${timeOf(e.start!)}-${timeOf(e.end!)} · ${KIND_WORD[e.kind] ?? '기타'}`}</Text>
                   </View>
-                  {impTab === 'flexible' ? <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                    <Pill label={on ? '옮김' : '마감 뒤로'} selected={on} onPress={() => setMoved({ ...moved, [e.id]: !on })} />
-                    <Pressable onPress={() => updateEvent({ ...e, importance: 'must' })} hitSlop={6}><Text style={{ fontFamily: fonts.regular, fontSize: 12, color: '#6A6A74', textDecorationLine: 'underline' }}>꼭으로 바꾸기</Text></Pressable>
-                  </View> : <Pill label="옮길 수 있게" onPress={() => updateEvent({ ...e, importance: 'flexible' })} />}
+                  {impTab === 'flexible'
+                    ? <Pressable onPress={() => setMoved({ ...moved, [e.id]: !on })} style={[st.adjPill, on ? ({ backgroundColor: '#111', borderColor: 'rgba(168,255,246,0.1)', boxShadow: 'inset 0px 1px 4px #0BD4C0, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any) : ({ boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any)]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: on ? colors.mint : '#000' }}>{on ? '옮김' : '마감 뒤로'}</Text></Pressable>
+                    : <Pressable onPress={() => updateEvent({ ...e, importance: 'flexible' })} style={[st.adjPill, { boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000' }}>옮길 수 있게</Text></Pressable>}
                 </View>
-                {i < movable.length - 1 ? <View style={{ height: 0.5, backgroundColor: 'rgba(0,0,0,0.3)' }} /> : null}
+                <View style={{ height: 0.5, backgroundColor: 'rgba(0,0,0,0.3)' }} />
               </View>
             );
           })}
-        </>
+        </View>
       </View>
     </Screen>
   );
@@ -419,6 +419,7 @@ export function AppliedScreen() {
 }
 
 const st = StyleSheet.create({
+  adjPill: { height: 29, paddingHorizontal: 10, borderRadius: 14.5, backgroundColor: '#FBFBFB', borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', alignItems: 'center', justifyContent: 'center', marginRight: 3 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   sugCard: { marginTop: 18, borderRadius: 20, backgroundColor: '#FBFBFB', padding: 18, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },
   altCircle: { width: 51, height: 51, borderRadius: 25.5, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,255,246,0.1)' },

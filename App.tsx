@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font';
 import { Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold } from '@expo-google-fonts/montserrat';
 import { AppProvider, useApp } from './src/state/AppState';
 import { ToastHost } from './src/components/ui';
+import { PortalProvider } from './src/components/Portal';
 import { OnboardingScreen, SplashScreen } from './src/screens/Start';
 import { TimetableDoneScreen, TimetableShotScreen, TimetableEditScreen, TimetableImportScreen, TimetablePasteScreen, TimetableResultScreen, TimetableScanScreen, TimetableErrorScreen } from './src/screens/Timetable';
 import { CalendarScreen, DayScreen, TodayScreen } from './src/screens/Calendar';
@@ -58,8 +59,10 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: dark ? '#111111' : '#FFFFFF' }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Router />
-      <ToastHost />
+      <PortalProvider>
+        <Router />
+        <ToastHost />
+      </PortalProvider>
     </View>
   );
 }

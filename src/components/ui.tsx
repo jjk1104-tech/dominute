@@ -1,9 +1,10 @@
 // 공통 부품: 화면 틀, 헤더, 카드, 버튼, 칩, 토글, 슬라이더, 시트, 토스트
 import React, { useRef, useState } from 'react';
-import { Animated, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloverThumb, MintClover, SH } from './fig';
 import { colors, fonts, radius, SCREEN_PAD, shadow, type } from '../theme';
+import { Portal } from './Portal';
 import { Chevron, Mark } from './icons';
 import { useApp } from '../state/AppState';
 
@@ -150,23 +151,30 @@ export function Stepper({ value, onChange, min = 0, max = 24, step = 0.5, unit =
   );
 }
 
+// 아래에서 올라오는 시트 — 모든 시트가 같은 모양(피그마 T-06a: 위 모서리 28 · 손잡이 40×5 · 좌우 24 · 뒤 어둡게 45%)
+// 부드럽게 아래에서 위로 올라오고(0.32초), 닫을 때는 아래로 내려가요. 웹에서는 폰 화면 전체(아래 버튼까지)를 덮어요.
 export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
-  if (Platform.OS === 'web') {
-    // 웹 데모에서는 Modal이 브라우저 전체를 덮어서, 폰 틀 안에서만 뜨도록 겹쳐 그려요
-    if (!visible) return null;
-    return (
-      <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
-        <Pressable style={{ flex: 1, backgroundColor: colors.dim }} onPress={onClose} />
-        <View style={st.sheet}><View style={st.handle} />{children}</View>
-      </View>
-    );
-  }
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: colors.dim }} onPress={onClose} />
-      <View style={st.sheet}><View style={st.handle} />{children}</View>
-    </Modal>
+  const [shown, setShown] = React.useState(visible);
+  const y = React.useRef(new Animated.Value(visible ? 0 : 1)).current;
+  const last = React.useRef<React.ReactNode>(children);
+  if (visible) last.current = children;
+  React.useEffect(() => {
+    if (visible) { setShown(true); y.setValue(1); Animated.timing(y, { toValue: 0, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }
+    else if (shown) Animated.timing(y, { toValue: 1, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: false }).start(() => setShown(false));
+  }, [visible]);
+  if (!shown && !visible) return null;
+  const body = (
+    <View style={[StyleSheet.absoluteFill, { zIndex: 1000, justifyContent: 'flex-end' }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)', opacity: y.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+      </Animated.View>
+      <Animated.View style={[st.sheet, { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, 600] }) }] }]}>
+        <View style={st.handle} />{visible ? children : last.current}
+      </Animated.View>
+    </View>
   );
+  if (Platform.OS === 'web') return <Portal>{body}</Portal>;
+  return <Modal visible transparent animationType="none" onRequestClose={onClose}>{body}</Modal>;
 }
 
 export function ToastHost() {
@@ -197,8 +205,8 @@ export const st = StyleSheet.create({
   track: { position: 'absolute', left: 0, right: 0, height: 7, borderRadius: 3.5, backgroundColor: '#E2E2E2' },
   thumb: { position: 'absolute', width: 36, height: 36, top: -2 },
   circle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.black, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
-  sheet: { backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 25, paddingBottom: 34, paddingTop: 15, boxShadow: '0px -8px 32px rgba(17,17,17,0.08)' } as any,
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#DBDBDB', marginBottom: 18 },
+  sheet: { backgroundColor: colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingBottom: 34, paddingTop: 10 } as any,
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#DCDCE2', marginBottom: 16 },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', paddingHorizontal: 24 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.black, borderRadius: radius.pill, paddingHorizontal: 20, paddingVertical: 13, maxWidth: 360, borderWidth: 1, borderColor: 'rgba(168,255,246,0.3)' },
 });
