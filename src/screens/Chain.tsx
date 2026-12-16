@@ -303,6 +303,8 @@ export function AdjustScreen() {
   const [len, setLen] = useState(ev?.start && ev.end ? toHours(ev.end) - toHours(ev.start) : 2);
   const [day, setDay] = useState(ev?.start ? dateOf(ev.start) : '');
   const [moved, setMoved] = useState<Record<string, boolean>>({});
+  // 과제에 필요한 시간도 직접 바꿀 수 있어요 (적용하면 과제 예상 시간에 반영)
+  const [need, setNeed] = useState(m0?.needed ?? 0);
   if (!pending || !ev?.start || !m0) return null;
   const m = m0;
   const changed = { ...ev, start: `${day}T${timeOf(ev.start)}`, end: fromHours(toHours(`${day}T${timeOf(ev.start)}`) + len) };
@@ -311,10 +313,14 @@ export function AdjustScreen() {
   const movable = before.filter(e => e.importance === impTab).slice(0, 4);
   const after = events.map(e => (moved[e.id] && e.start ? { ...e, start: fromHours(toHours(e.start) + 24 * 3), end: e.end ? fromHours(toHours(e.end) + 24 * 3) : e.end } : e));
   const rem = breakdownFor(m.task, [...after, changed], settings, now, pace).remaining;
-  const short = m.needed - rem;
-  const need = Math.max(m.needed, rem, 1);
+  const short = need - rem;
+  const apply = () => {
+    if (Math.abs(need - m.needed) > 0.01 && m.task.estimate) updateEvent({ ...m.task, estimate: Math.max(0.5, Math.round(m.task.estimate * (need / m.needed) * 2) / 2) });
+    applyCustom(len, day);
+  };
+  const needMax = Math.max(m.needed * 2.15, 1);
   return (
-    <Screen scroll footer={<><Button label={short > 0.05 ? '부족해도 이대로 추가' : '이대로 추가'} onPress={() => applyCustom(len, day)} /><TextLink label="대안 다시보기" onPress={() => navigate({ name: 'alternatives' })} style={{ marginTop: -2 }} /></>}>
+    <Screen scroll footer={<><Button label={short > 0.05 ? '부족해도 이대로 추가' : '이대로 추가'} onPress={apply} /><TextLink label="대안 다시보기" onPress={() => navigate({ name: 'alternatives' })} style={{ marginTop: -2 }} /></>}>
       {/* 237:4904 직접 조정하기 — 왼쪽 정렬선: 머리글·슬라이더·목록 모두 x38 (카드 안 글자는 x52) */}
       <TopBar />
       <View style={{ paddingLeft: 10 }}>
@@ -333,8 +339,8 @@ export function AdjustScreen() {
       <View style={{ paddingLeft: 10, paddingRight: 9 }}>
         <View style={{ marginTop: 32, flexDirection: 'row', alignItems: 'center' }}><Text style={[T.light14, { flex: 1 }]}>새 {KIND_WORD[ev.kind] ?? '일정'} 길이</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: '#000' }}>{fmtH(len)}시간 · {timeOf(changed.start)} - {timeOf(changed.end)}</Text></View>
         <View style={{ marginTop: 10 }}><Slider value={len} min={0.5} max={Math.max(len, 6)} onChange={setLen} /></View>
-        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center' }}><Text style={[T.light14, { flex: 1 }]}>{m.task.title} 필요한 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: '#000' }}>{fmtH(m.needed)}시간</Text></View>
-        <View pointerEvents="none" style={{ marginTop: 10 }}><Slider value={m.needed} min={0} max={need * 2.15} onChange={() => {}} /></View>
+        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center' }}><Text style={[T.light14, { flex: 1 }]}>{m.task.title} 필요한 시간</Text><Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: '#000' }}>{fmtH(need)}시간</Text></View>
+        <View style={{ marginTop: 10 }}><Slider value={need} min={0.5} max={needMax} onChange={v => setNeed(Math.round(v * 2) / 2)} /></View>
         <Text style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 16, color: '#000', marginTop: 44, marginLeft: -2 }}>{impTab === 'flexible' ? '마감 전 일정 옮기기' : "마감 전 '꼭' 일정"}</Text>
         {!movable.length ? <Text style={[T.light14, { marginTop: 14, color: 'rgba(0,0,0,0.5)' }]}>{impTab === 'flexible' ? '옮길 수 있는 일정이 없어요' : "'꼭' 일정이 없어요"}</Text> : null}
         <View style={{ marginTop: 0 }}>

@@ -15,7 +15,7 @@ export type Route =
   | { name: 'calendar' } | { name: 'today' } | { name: 'goals' } | { name: 'settings' }
   | { name: 'setting'; key: string }
   | { name: 'day'; date: string }
-  | { name: 'add'; date?: string }
+  | { name: 'add'; date?: string; editId?: string }
   | { name: 'checking' } | { name: 'warning' } | { name: 'reason' } | { name: 'alternatives' } | { name: 'adjust' } | { name: 'applied' }
   | { name: 'detail'; id: string } | { name: 'done'; id: string };
 

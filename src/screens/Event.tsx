@@ -39,9 +39,10 @@ export function DetailScreen({ id }: { id: string }) {
     <View style={{ flex: 1 }}>
     <Screen scroll footer={isTask && !ev.done ? <Button label="완료했어요" onPress={() => navigate({ name: 'done', id })} /> : undefined}>
       <TopBar />
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 43, marginBottom: 40 }}>
-        <Text style={{ fontFamily: fonts.title, fontSize: 28, lineHeight: 38, color: '#111', flex: 1, marginLeft: 4 }}>{ev.title}</Text>
-        <Pressable onPress={() => setConfirm(true)} style={[st.badge, { boxShadow: SH.chipOn } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.mint }}>삭제</Text></Pressable>
+      {/* 이름이 길면 두 줄로 내려가고, 아래 항목은 같은 간격 그대로 밀려 내려가요 */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 43, marginBottom: 40 }}>
+        <Text style={{ fontFamily: fonts.title, fontSize: 28, lineHeight: 38, color: '#111', flex: 1, marginLeft: 4, marginRight: 14, wordBreak: 'keep-all' } as any}>{ev.title}</Text>
+        <Pressable onPress={() => setConfirm(true)} style={[st.badge, { marginTop: 3, boxShadow: SH.chipOn } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.mint }}>삭제</Text></Pressable>
       </View>
       <View style={{ paddingHorizontal: 16 }}>
       <View style={st.hr} />
@@ -56,7 +57,7 @@ export function DetailScreen({ id }: { id: string }) {
       </>}
       <View style={st.hr} />
       </View>
-      <Pressable onPress={() => ev.kind === 'class' ? navigate({ name: 'classEdit', id: ev.id }) : navigate({ name: 'add', date: dateOf(ev.start ?? ev.deadline ?? ev.date!) })} style={[st.edit, { boxShadow: SH.chip } as any]}><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#111' }}>수정하기</Text></Pressable>
+      <Pressable onPress={() => ev.kind === 'class' ? navigate({ name: 'classEdit', id: ev.id }) : navigate({ name: 'add', editId: ev.id })} style={[st.edit, { boxShadow: SH.chip } as any]}><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#111' }}>수정하기</Text></Pressable>
       {later.length ? <View style={{ marginTop: 117 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: '#111', marginRight: 13 }}>이 일정이 밀리면 영향을 받아요</Text>

@@ -37,7 +37,7 @@ function Router() {
     case 'calendar': return <CalendarScreen />;
     case 'today': return <TodayScreen />;
     case 'day': return <DayScreen key={r.date} date={r.date} />;
-    case 'add': return <AddEventScreen date={r.date} />;
+    case 'add': return <AddEventScreen key={r.editId ?? 'new'} date={r.date} editId={r.editId} />;
     case 'checking': return <CheckingScreen />;
     case 'warning': return <WarningScreen />;
     case 'reason': return <ReasonScreen />;

@@ -155,25 +155,32 @@ function OrbHint() {
   );
 }
 
+// 보던 달력 상태 (뒤로 돌아올 때 복원)
+const calMemo: { route: any; ym: { y: number; m: number }; sel?: string; week: { anchor: string; sel: string } | null } = { route: null, ym: { y: 0, m: 0 }, week: null };
 // ───────── 달력 탭 (한 달 · 주간 · 1년) ─────────
 export function CalendarScreen() {
   const { calMode, setCalMode, today, events, statuses, navigate, reset, route } = useApp();
   const top = useTop();
   const t = info(today);
-  const [ym, setYm] = useState({ y: t.y, m: t.m });
+  // 상세에 갔다가 '뒤로' 오면 보던 달·주·선택한 날 그대로 (같은 달력 화면이면 기억), 탭으로 새로 오면 오늘로
+  const same = calMemo.route === route;
+  if (!same) calMemo.week = null;  // 탭으로 새로 들어오면 주간도 이번 주부터
+  const seen = useRef(route); const [gen, setGen] = useState(0);
+  const [ym, setYm] = useState(same ? calMemo.ym : { y: t.y, m: t.m });
   const [dial, setDial] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
-  const [sel, setSel] = useState<string | undefined>(undefined);
+  const [sel, setSel] = useState<string | undefined>(same ? calMemo.sel : undefined);
+  useEffect(() => { if (seen.current !== route) { seen.current = route; setSel(undefined); setSheet(null); setYm({ y: t.y, m: t.m }); calMemo.week = null; setGen(g => g + 1); } }, [route]);
+  useEffect(() => { calMemo.route = route; calMemo.ym = ym; calMemo.sel = sel; }, [route, ym, sel]);
   const risks = useMemo(() => riskByDate(statuses), [statuses]);
   // 다른 탭에 갔다 오면 다시 오늘이 선택된 이번 달로 돌아와요 (다른 날 선택은 그때만)
-  useEffect(() => { if (route.name === 'calendar') { setSel(undefined); setSheet(null); setYm({ y: t.y, m: t.m }); } }, [route]);
   const moveMonth = (d: number) => { let m = ym.m + d, y = ym.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } setYm({ y, m }); };
   const pick = (m: CalMode) => { setDial(false); if (m === 'day') { reset([{ name: 'calendar' }, { name: 'day', date: today }]); return; } setCalMode(m); };
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <ScrollView contentContainerStyle={{ paddingTop: top + 35, paddingHorizontal: 29, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {calMode === 'year' ? <YearView y={ym.y} setY={y => setYm({ ...ym, y })} onPick={m => { setYm({ y: ym.y, m }); setCalMode('month'); }} onThisMonth={() => { setYm({ y: t.y, m: t.m }); setCalMode('month'); }} />
-          : calMode === 'week' ? <WeekView onPick={d => setSheet(d)} />
+          : calMode === 'week' ? <WeekView key={gen} onPick={d => setSheet(d)} />
           : <MonthView y={ym.y} m={ym.m} risks={risks} onPrev={() => moveMonth(-1)} onNext={() => moveMonth(1)} onPick={d => { setSel(d); setSheet(d); }} selected={sel} />}
       </ScrollView>
       <TopFade onOrb={() => setDial(true)} />
@@ -378,9 +385,10 @@ const KIND_BLOCK: Record<string, { bg: string; fg: string }> = {
 };
 function WeekView({ onPick }: { onPick: (d: string) => void }) {
   const { today, events, statuses, navigate } = useApp();
-  const [anchor, setAnchor] = useState(today);
+  const [anchor, setAnchor] = useState(calMemo.week?.anchor ?? today);
   // 누른 날이 선택돼요 (처음엔 오늘): 검정 원 + 흰 숫자, 그 날 세로줄은 옅은 회색
-  const [sel, setSel] = useState(today);
+  const [sel, setSel] = useState(calMemo.week?.sel ?? today);
+  useEffect(() => { calMemo.week = { anchor, sel }; }, [anchor, sel]);
   const sun = addDays(anchor, -info(anchor).wd);
   const days = Array.from({ length: 7 }, (_, k) => addDays(sun, k));
   const mi = info(addDays(sun, 3));

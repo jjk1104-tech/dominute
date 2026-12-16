@@ -19,18 +19,21 @@ const CHIPS: { k: Chip; label: string }[] = [{ k: 'assignment', label: '과제' 
 const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const fromMin = (m: number) => `${pad(Math.floor((m % 1440) / 60))}:${pad(m % 60)}`;
 
-export function AddEventScreen({ date }: { date?: string }) {
-  const { submitEvent, demo, today, statuses, pace, navigate } = useApp();
-  const preset = demo && !date ? demoAddPreset : undefined;
-  const [kind, setKind] = useState<Chip>(preset?.kind ?? 'appointment');
-  const [color, setColor] = useState(colors.mint);
-  const [title, setTitle] = useState(preset?.title ?? '');
-  const [day, setDay] = useState(preset?.date ?? date ?? today);
-  const [from, setFrom] = useState(preset?.from ?? '19:00');
-  const [len, setLen] = useState(preset ? (toMin(preset.to) - toMin(preset.from)) / 60 : 2);
-  const [allDay, setAllDay] = useState(false);
-  const [imp, setImp] = useState<Importance>('flexible');
-  const [est, setEst] = useState(4);
+export function AddEventScreen({ date, editId }: { date?: string; editId?: string }) {
+  const { submitEvent, demo, today, statuses, pace, navigate, events, updateEvent, back, showToast } = useApp();
+  // 수정: 상세에서 '수정하기'를 누르면 이름·항목이 그대로 채워진 채로 열려요
+  const ed = editId ? events.find(e => e.id === editId) : undefined;
+  const edAt = ed ? (ed.start ?? ed.deadline ?? (ed.date ? `${ed.date}T19:00` : undefined)) : undefined;
+  const preset = demo && !date && !ed ? demoAddPreset : undefined;
+  const [kind, setKind] = useState<Chip>(ed ? ((['assignment', 'work', 'appointment', 'chore'].includes(ed.kind) ? ed.kind : 'chore') as Chip) : preset?.kind ?? 'appointment');
+  const [color, setColor] = useState(ed?.color ?? colors.mint);
+  const [title, setTitle] = useState(ed?.title ?? preset?.title ?? '');
+  const [day, setDay] = useState(edAt ? edAt.slice(0, 10) : preset?.date ?? date ?? today);
+  const [from, setFrom] = useState(edAt ? edAt.slice(11, 16) : preset?.from ?? '19:00');
+  const [len, setLen] = useState(ed?.start && ed.end ? (new Date(ed.end + ':00Z').getTime() - new Date(ed.start + ':00Z').getTime()) / 3_600_000 : preset ? (toMin(preset.to) - toMin(preset.from)) / 60 : 2);
+  const [allDay, setAllDay] = useState(!!ed?.allDay);
+  const [imp, setImp] = useState<Importance>(ed?.importance ?? 'flexible');
+  const [est, setEst] = useState(ed?.estimate ?? 4);
   const [pop, setPop] = useState<'date' | 'time' | null>(null);
   const [err, setErr] = useState('');
   const to = fromMin(toMin(from) + Math.round(len * 60));
@@ -39,6 +42,13 @@ export function AddEventScreen({ date }: { date?: string }) {
   const save = () => {
     if (!title.trim()) { setErr('이름을 입력해 주세요'); return; }
     const base = { title: title.trim(), kind: kind as Kind, importance: imp, color };
+    if (ed) {
+      const end = toMin(from) + Math.round(len * 60); const endDate = end >= 1440 ? addDays(day, 1) : day;
+      const next = isTask ? { ...ed, ...base, deadline: `${day}T${from}`, estimate: est, start: undefined, end: undefined, allDay: undefined, date: undefined }
+        : allDay ? { ...ed, ...base, allDay: true, date: day, start: undefined, end: undefined, deadline: undefined }
+        : { ...ed, ...base, allDay: undefined, date: undefined, deadline: undefined, start: `${day}T${from}`, end: `${endDate}T${fromMin(end)}` };
+      updateEvent(next as any); back(); showToast({ message: `${next.title} 수정했어요` }); return;
+    }
     if (isTask) submitEvent({ ...base, deadline: `${day}T${from}`, estimate: est, progress: 0, taskType: /레포트|보고서/.test(title) ? '레포트' : /발표/.test(title) ? '발표 준비' : '과제' });
     else if (allDay) submitEvent({ ...base, allDay: true, date: day });
     else {
@@ -55,7 +65,7 @@ export function AddEventScreen({ date }: { date?: string }) {
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30, paddingTop: topInset, paddingHorizontal: SCREEN_PAD }}>
         <TopBar />
         <View style={{ paddingLeft: 6 }}>
-          <Hero label="NEW" title="새 일정" style={{ marginBottom: 34, marginLeft: -2 }} />
+          <Hero label={ed ? 'EDIT' : 'NEW'} title={ed ? '일정 수정' : '새 일정'} style={{ marginBottom: 34, marginLeft: -2 }} />
           <View style={{ flexDirection: 'row', gap: 9 }}>{CHIPS.map(c => <Pill key={c.k} label={c.label} selected={kind === c.k} onPress={() => pick(c.k)} />)}</View>
           {!isTask ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 17 }}>
             <Text style={{ fontFamily: fonts.light, fontSize: 14, color: '#000', marginLeft: 3, marginRight: 2 }}>색상</Text>
