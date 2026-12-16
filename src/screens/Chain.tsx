@@ -28,10 +28,10 @@ export function KeyDomino({ type, width, k, frames, id, dy = 0 }: { type: Domino
 
 // ── 도미노를 세워보는 중 (로딩: 반복) — 피그마 '도미노 0~4' → 230:3458 → 298:5090 → '도미노 5'(다시 세움) ──
 const CK: { type: DominoType; f: KF[] }[] = [
-  { type: 'clover', f: [[87.5, 374.5, 0], [80.5, 374.5, 0], [73.5, 374.5, 0], [66.5, 374.5, 0], [60.5, 374.5, 0], [53.5, 374.5, 0], [47.5, 374.5, 0]] },
-  { type: 'penguin', f: [[159.5, 374, 0], [158.5, 371.5, 18], [155.5, 370.5, 27], [148.5, 371, 36], [142, 370.5, 37], [142, 370, 48], [141.5, 370.5, 44]] },
-  { type: 'face', f: [[233.5, 374.5, 0], [226.5, 374.5, 0], [224.5, 373, 5], [218, 373, 21], [211.5, 373, 26], [220.5, 373.5, 49], [221.5, 375.5, 52]] },
-  { type: 'star', f: [[306.5, 374.5, 0], [299.5, 374.5, 0], [292.5, 374, 1], [285.5, 374, 1], [278.5, 375.5, 8], [311, 371.5, 46], [322.5, 397.5, 90]] },
+  { type: 'clover', f: [[87.5, 374.5, 0], [80.5, 374.5, 0], [73.5, 374.5, 0], [66.5, 374.5, 0], [60.5, 374.5, 0], [53.5, 374.5, 0], [47.5, 374.5, 0], [87.5, 374.5, 0]] },
+  { type: 'penguin', f: [[159.5, 374, 0], [158.5, 371.5, 18], [155.5, 370.5, 27], [148.5, 371, 36], [142, 370.5, 37], [142, 370, 48], [141.5, 370.5, 44], [159.5, 374, 0]] },
+  { type: 'face', f: [[233.5, 374.5, 0], [226.5, 374.5, 0], [224.5, 373, 5], [218, 373, 21], [211.5, 373, 26], [220.5, 373.5, 49], [221.5, 375.5, 52], [233.5, 374.5, 0]] },
+  { type: 'star', f: [[306.5, 374.5, 0], [299.5, 374.5, 0], [292.5, 374, 1], [285.5, 374, 1], [278.5, 375.5, 8], [311, 371.5, 46], [322.5, 397.5, 90], [306.5, 374.5, 0]] },
 ];
 export function CheckingScreen() {
   const { reset, pending } = useApp();
@@ -39,17 +39,14 @@ export function CheckingScreen() {
   const k = useRef(new Animated.Value(0)).current; const op = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     // 로딩 화면이라 반복해요: 넘어짐 → 잠깐 멈춤 → 사라졌다가 다시 세워짐
+    // 피그마 프로토타입 시간 그대로: 0→1 0.32초 · 1→2→3→4 0.1초씩 · →230:3458 0.2초 · →298:5090 0.35초 · 다시 세움(도미노 5) 0.8초 · 0.15초 뒤 반복
+    const T = (to: number, d: number, e = Easing.linear) => Animated.timing(k, { toValue: to, duration: d, easing: e, useNativeDriver: false });
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(k, { toValue: 4, duration: 760, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 6, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-      Animated.delay(320),
-      Animated.timing(op, { toValue: 0, duration: 160, useNativeDriver: false }),
-      Animated.timing(k, { toValue: 0, duration: 0, useNativeDriver: false }),
-      Animated.timing(op, { toValue: 1, duration: 200, useNativeDriver: false }),
-      Animated.delay(200),
+      T(1, 320, Easing.in(Easing.quad)), T(2, 100), T(3, 110), T(4, 100), T(5, 200), T(6, 350, Easing.out(Easing.quad)),
+      T(7, 800, Easing.inOut(Easing.quad)), Animated.delay(150), T(0, 0),
     ]));
     loop.start();
-    const t = setTimeout(() => reset([{ name: 'calendar' }, { name: 'warning' }]), 2100);
+    const t = setTimeout(() => reset([{ name: 'calendar' }, { name: 'warning' }]), 2300);
     return () => { loop.stop(); clearTimeout(t); };
   }, []);
   const n = pending ? pending.preview.affected.length : 0;
@@ -57,7 +54,7 @@ export function CheckingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <View style={{ position: 'absolute', left: 28, top: 61 + dy }}><MintClover size={24} /></View>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: op }]} pointerEvents="none">
+      <Animated.View style={StyleSheet.absoluteFill} pointerEvents="none">
         {CK.map((d, i) => <KeyDomino key={d.type} type={d.type} width={53} k={k} frames={d.f} id={`ck${i}`} dy={dy} />)}
       </Animated.View>
       <Text style={{ position: 'absolute', left: 0, right: 0, top: 471 + dy, textAlign: 'center', fontFamily: fonts.title, fontSize: 20, lineHeight: 28, color: '#000' }}>도미노를 세워보는 중이에요</Text>
@@ -71,15 +68,15 @@ const KIND_WORD: Record<string, string> = { appointment: '약속', class: '수�
 const KIND_ART: Record<string, DominoType> = { appointment: 'clover', class: 'penguin', assignment: 'star', work: 'face', chore: 'face', other: 'face' };
 // 피그마 자세: 1번 서 있음 · 2번 -10° 기울어짐 · 3번 옆으로 누움 · 4번 서 있음 (넘어지는 건 한 번만)
 const POSES = [{ x: 22, rot: 0 }, { x: 98, rot: -10 }, { x: 106, rot: 90 }, { x: 264, rot: 0 }];
-function ChainDomino({ type, i, final }: { type: DominoType; i: number; final: number }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: 1, duration: i === 1 ? 900 : i === 2 ? 520 : i === 3 ? 600 : 380, delay: 350 + i * 260, easing: i === 2 ? Easing.bezier(0.5, 0, 0.75, 1.2) : i === 1 || i === 3 ? Easing.linear : Easing.out(Easing.back(2)), useNativeDriver: false }).start(); }, []);
-  // 피그마 '도미노 0~5': 2번째 블록이 12°→17°→26°→27°까지 기울다가 제자리(10°)로 · 4번째는 '통통 착지'
-  const rot = i === 1 ? v.interpolate({ inputRange: [0, 0.25, 0.45, 0.7, 0.85, 1], outputRange: ['0deg', '12deg', '17deg', '26deg', '27deg', '10deg'] }) : v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${final}deg`] });
-  const drop = i === 3 ? v.interpolate({ inputRange: [0, 0.6, 0.8, 1], outputRange: [-70, 0, -12, 0] }) : 0;
+// 넘어지는 순서 (한 번만): 약속이 수업을 '톡' 밀어 수업 도미노가 기울고(0.4초) → 마감 도미노가 옆으로 쓰러지고(0.33초) → 수업 도미노는 10°에 기대어 멈춰요.
+// 1번(약속)·4번은 그대로 서 있어요. 끝 자세는 피그마 237:5255와 같아요.
+function ChainDomino({ type, i, final, k }: { type: DominoType; i: number; final: number; k: Animated.Value }) {
+  const rot = i === 1 ? k.interpolate({ inputRange: [0, 1, 2, 3], outputRange: ['0deg', '15deg', '15deg', '10deg'] })
+    : final === 90 ? k.interpolate({ inputRange: [0, 1, 2, 2.4, 3], outputRange: ['0deg', '0deg', '90deg', '84deg', '90deg'] })
+    : '0deg';
   const lying = final === 90;
   return (
-    <Animated.View style={{ position: 'absolute', left: POSES[i].x, bottom: 0, width: 53, height: 99, transformOrigin: lying ? '100% 100%' : '50% 100%', transform: [{ translateY: drop as any }, { rotate: rot }] } as any}>
+    <Animated.View style={{ position: 'absolute', left: POSES[i].x, bottom: 0, width: 53, height: 99, transformOrigin: lying ? '100% 100%' : '50% 100%', transform: [{ rotate: rot as any }] } as any}>
       <DominoArt type={type} width={53} id={`wc${i}`} />
     </Animated.View>
   );
@@ -88,7 +85,16 @@ export function WarningScreen() {
   const { pending, navigate, forceAdd, cancelPending, applyOption } = useApp();
   const top = useTopInset();
   const sheetY = useRef(new Animated.Value(700)).current;
-  useEffect(() => { Animated.timing(sheetY, { toValue: 0, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);
+  const fall = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(sheetY, { toValue: 0, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    Animated.sequence([
+      Animated.delay(650),
+      Animated.timing(fall, { toValue: 1, duration: 400, easing: Easing.linear, useNativeDriver: false }),
+      Animated.timing(fall, { toValue: 2, duration: 330, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(fall, { toValue: 3, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+    ]).start();
+  }, []);
   if (!pending) return <CalendarScreen />;
   if (!pending.alt.found) return <NoAltScreen />;
   const { event, preview, alt, options } = pending; const main = preview.main!;
@@ -120,7 +126,7 @@ export function WarningScreen() {
           </> : (
             <View style={{ marginTop: 47 }}>
               <View style={{ height: 107 }}>
-                {chain.map((e, i) => <ChainDomino key={e.id} type={i === 2 ? 'star' : KIND_ART[e.kind] ?? 'face'} i={i} final={i === 1 ? -10 : i === 2 ? 90 : 0} />)}
+                {chain.map((e, i) => <ChainDomino key={e.id} type={i === 2 ? 'star' : KIND_ART[e.kind] ?? 'face'} i={i} k={fall} final={i === 1 ? -10 : i === 2 ? 90 : 0} />)}
               </View>
               <View style={{ height: 1, backgroundColor: '#000', marginTop: 0 }} />
               <View style={{ height: 17, marginTop: 16 }}>
@@ -158,9 +164,12 @@ function NoAltScreen() {
   const k = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.sequence([
+      // 프로토타입: 톡 0.43초 → 넘어가는 중1 0.31초 → 넘어가는 중2 0.19초 → 쓰러짐 0.14초 (모두 일정한 속도)
       Animated.delay(450),
-      Animated.timing(k, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 4, duration: 640, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 1, duration: 430, easing: Easing.linear, useNativeDriver: false }),
+      Animated.timing(k, { toValue: 2, duration: 310, easing: Easing.linear, useNativeDriver: false }),
+      Animated.timing(k, { toValue: 3, duration: 190, easing: Easing.linear, useNativeDriver: false }),
+      Animated.timing(k, { toValue: 4, duration: 140, easing: Easing.linear, useNativeDriver: false }),
     ]).start();
   }, []);
   if (!pending) return null;
@@ -264,7 +273,7 @@ export function AlternativesScreen() {
             <Pressable key={o.id} onPress={() => setSel(i)} style={[st.altCard, CARD, { backgroundColor: on ? colors.blue : '#FBFBFB' }]}>
               {/* 피그마 237:4631: 머리줄은 위(16), 제목·설명은 아래(25)에 붙어요 — 글이 길면 카드가 아래로 늘어나요 */}
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {i === 0 && o.recommended ? <DangerStar8 size={15} color={colors.mint} /> : <View style={{ width: 11, height: 11, borderRadius: 5.5, backgroundColor: colors.blue, marginLeft: 2 }} />}
+                {i === 0 && o.recommended ? <DangerStar8 size={15} color={colors.mint} /> : <View style={{ width: 11, height: 11, borderRadius: 5.5, backgroundColor: on ? colors.mint : colors.blue, marginLeft: 2 }} />}
                 <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: on ? colors.mint : '#111', marginLeft: 5 }}>{i === 0 && o.recommended ? '추천' : `대안 ${i + 1}`}</Text>
                 <Text style={{ marginLeft: 'auto', fontFamily: fonts.medium, fontSize: 18, color: on ? colors.mint : '#000' }}>+{fmtH(o.gain)}h</Text>
               </View>
@@ -350,6 +359,23 @@ export function AdjustScreen() {
 }
 
 // ── 적용 완료 (237:4734) — 도미노가 한 번 일어서요 ──
+// '이제 괜찮아요' 옆 분홍 얼굴: 24px 톡 튀어 올랐다가(0.32초) 통통 내려앉아요(1.4초 스프링) — 237:4734 → 298:4702 → 350:517
+function Bouncy() {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(450),
+      Animated.timing(y, { toValue: -24, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.spring(y, { toValue: 0, friction: 3.2, tension: 70, useNativeDriver: false }),
+    ]).start();
+  }, []);
+  return (
+    <Animated.View style={{ marginLeft: 8, width: 37, height: 37, borderRadius: 18.5, backgroundColor: colors.magenta, transform: [{ translateY: y }], boxShadow: 'inset -3px 5px 8px rgba(255,255,255,0.45), 0px 4px 14px rgba(0,0,0,0.11)' } as any}>
+      <View style={{ position: 'absolute', left: 10, top: 13, width: 2, height: 6, borderRadius: 1, backgroundColor: '#fff' }} /><View style={{ position: 'absolute', left: 23, top: 13, width: 2, height: 6, borderRadius: 1, backgroundColor: '#fff' }} />
+    </Animated.View>
+  );
+}
+
 export function AppliedScreen() {
   const { applied, reset, undoApplied, settings } = useApp();
   if (!applied) return null;
@@ -366,15 +392,13 @@ export function AppliedScreen() {
     <Screen scroll footer={<><Button label="오늘로 돌아가기" onPress={() => reset({ name: 'today' })} /><TextLink label="되돌리기" onPress={undoApplied} style={{ marginTop: -2 }} /></>}>
       <TopBar showBack={false} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 31, paddingHorizontal: 15 }}>
-        {types.map((d, i) => <Domino key={d} type={d} width={67} from={-75} tilt={0} delay={i * 180} duration={600} id={`ap${i}`} />)}
+        {types.map((d, i) => <DominoArt key={d} type={d} width={67} id={`ap${i}`} />)}
       </View>
       <View style={{ paddingLeft: 10, marginTop: 83 }}>
         <Text style={{ fontFamily: fonts.regular, fontSize: 14, letterSpacing: 1.1, color: '#000' }}>APPLIED</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, marginLeft: -4 }}>
           <Text style={{ fontFamily: fonts.title, fontSize: 35, lineHeight: 44, color: '#000' }}>{ok ? '이제 괜찮아요' : '조금 나아졌어요'}</Text>
-          <View style={{ marginLeft: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.magenta, boxShadow: 'inset -3px 5px 8px rgba(255,255,255,0.45), 0px 4px 14px rgba(0,0,0,0.11)' } as any}>
-            <View style={{ position: 'absolute', left: 9, top: 11, width: 3, height: 5, borderRadius: 2, backgroundColor: '#fff' }} /><View style={{ position: 'absolute', left: 17, top: 12, width: 3, height: 5, borderRadius: 2, backgroundColor: '#fff' }} />
-          </View>
+          <Bouncy />
         </View>
         <Text style={[T.light14, { marginTop: 15 }]}>{wdKo(task.deadline!)}요일 마감까지 {task.title.split(' ').slice(-1)[0]} 작업 시간을{'\n'}충분히 확보했어요</Text>
         <View style={{ marginTop: 44 }}>

@@ -11,7 +11,7 @@ export type CalMode = 'day' | 'week' | 'month' | 'year';
 export type Route =
   | { name: 'splash' }
   | { name: 'onboarding' }
-  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttError' } | { name: 'myday'; from?: string } | { name: 'ttEdit'; idx?: number }
+  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttError' } | { name: 'classEdit'; id: string } | { name: 'myday'; from?: string } | { name: 'ttEdit'; idx?: number }
   | { name: 'calendar' } | { name: 'today' } | { name: 'goals' } | { name: 'settings' }
   | { name: 'setting'; key: string }
   | { name: 'day'; date: string }
@@ -208,7 +208,22 @@ function useAppValue() {
     setEvents(es => [...es.filter(e => e.kind !== 'class'), ...add]);
   }, [today]);
 
+  // 이미 등록된 수업(같은 이름의 수업 일정 묶음)을 고쳐요 — 등록돼 있던 주는 그대로, 요일·시간·강의실만 바꿔요
+  const updateClassSeries = useCallback((oldTitle: string, c: ParsedClass) => {
+    setEvents(es => {
+      const series = es.filter(e => e.kind === 'class' && e.title === oldTitle && e.start);
+      const mondays = [...new Set(series.map(e => { const d = dateOf(e.start!); return addDays(d, -((new Date(toHours(d + 'T00:00') * 3_600_000).getUTCDay() + 6) % 7)); }))];
+      const add: ScheduleEvent[] = [];
+      for (const mon of mondays) for (const d of c.days) {
+        const date = addDays(mon, (d + 6) % 7);
+        add.push({ id: newId(), title: c.title, kind: 'class', importance: 'must', place: c.place, start: `${date}T${c.from}`, end: `${date}T${c.to}` });
+      }
+      return [...es.filter(e => !series.includes(e)), ...add];
+    });
+  }, []);
+
   return {
+    updateClassSeries,
     ready, demo, enterDemo, now, today, reviewDanger, route: stack[stack.length - 1], canGoBack: stack.length > 1,
     navigate, back, reset, events, settings, setSettings, goals, setGoals, pace, setPace, chains, onboarded, finishOnboarding, setOnboarded,
     statuses, calMode, setCalMode, pending, applied, toast, showToast, parsed, setParsed,

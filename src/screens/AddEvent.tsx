@@ -1,12 +1,13 @@
 // D 새 일정: 종류 · 색 · 이름 · 날짜(달력 팝업) · 시간(휠 팝업) · 하루 종일 · 걸리는 시간 · 중요도
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, FieldLabel, Hero, Pill, Screen, Slider, Toggle, TopBar } from '../components/ui';
+import { Button, FieldLabel, Hero, Pill, Screen, Slider, Toggle, TopBar, useTopInset } from '../components/ui';
 import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 import { DangerStar8, SH, TightStar4 } from '../components/fig';
 import { Chevron, DangerStar, TightStar } from '../components/icons';
 import { DominoArt } from '../components/Domino';
-import { colors, fonts, shadow, type, userColors } from '../theme';
+import { WheelCol } from '../components/Wheel';
+import { colors, fonts, SCREEN_PAD, shadow, type, userColors } from '../theme';
 import { newId, useApp } from '../state/AppState';
 import type { Importance, Kind } from '../data/types';
 import { addDays, daysInMonth, firstWeekday, info, pad, WD, ymd } from '../lib/time';
@@ -48,9 +49,10 @@ export function AddEventScreen({ date }: { date?: string }) {
   };
   const di = info(day);
   const [rowY, setRowY] = useState(0); const [wrapY, setWrapY] = useState(0);
+  const topInset = useTopInset();
   return (
-    <Screen footer={<Button label="저장" onPress={save} />}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}>
+    <Screen style={{ paddingTop: 0, paddingHorizontal: 0 }} footer={<Button label="저장" onPress={save} />}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30, paddingTop: topInset, paddingHorizontal: SCREEN_PAD }}>
         <TopBar />
         <View style={{ paddingLeft: 6 }}>
           <Hero label="NEW" title="새 일정" style={{ marginBottom: 34, marginLeft: -2 }} />
@@ -105,16 +107,18 @@ export function AddEventScreen({ date }: { date?: string }) {
 // 중요도 카드 (피그마 Rectangle 97/98 + Mask group)
 function ImpCard({ k, on, onPress }: { k: Importance; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[st.imp, on ? ({ backgroundColor: '#111111', borderColor: '#0BD4C0', borderWidth: 1.5, boxShadow: SH.impOn } as any) : ({ backgroundColor: '#FBFBFB', boxShadow: SH.chip } as any)]}>
+    // 테두리 두께를 선택 전후 똑같이(1.5) 둬서 안쪽 그림 크기가 바뀌지 않아요
+    <Pressable onPress={onPress} style={[st.imp, { borderWidth: 1.5 }, on ? ({ backgroundColor: '#111111', borderColor: '#0BD4C0', boxShadow: SH.impOn } as any) : ({ backgroundColor: '#FBFBFB', borderColor: 'rgba(17,17,17,0.07)', boxShadow: SH.chip } as any)]}>
       {k === 'must' ? (
-        <Svg width={161} height={139} viewBox="0 0 161 139" style={StyleSheet.absoluteFill}>
+        <Svg width={161} height={139} viewBox="0 0 161 139" style={{ position: 'absolute', left: -1.5, top: -1.5 }}>
           <Ellipse cx={81.24} cy={-0.55} rx={72.87} ry={68.32} fill="#0BD4C0" />
-          <Ellipse cx={81.24} cy={137.18} rx={72.87} ry={68.32} fill="#111111" />
+          {/* 아래 반원: 선택 전 검정 → 선택하면 흰색 */}
+          <Ellipse cx={81.24} cy={137.18} rx={72.87} ry={68.32} fill={on ? '#FFFFFF' : '#111111'} />
           <Rect x={34.96} y={11.56} width={24.05} height={10.57} rx={3.31} fill="#111111" />
           <Rect x={84.88} y={11.56} width={24.05} height={10.57} rx={3.31} fill="#111111" />
         </Svg>
       ) : (
-        <Svg width={161} height={139} viewBox="14 0 161 139" style={StyleSheet.absoluteFill}>
+        <Svg width={161} height={139} viewBox="14 0 161 139" style={{ position: 'absolute', left: -1.5, top: -1.5 }}>
           <Path d="M137.483 61.9101C137.483 85.6087 118.272 104.82 94.573 104.82C70.8744 104.82 51.6629 85.6087 51.6629 61.9101C51.6629 38.2115 70.8744 19 94.573 19C118.272 19 137.483 38.2115 137.483 61.9101Z" fill="#0BD4C0" />
           <Path d="M137.483 166.09C137.483 189.788 118.272 209 94.573 209C70.8744 209 51.6629 189.788 51.6629 166.09C51.6629 142.391 70.8744 123.18 94.573 123.18C118.272 123.18 137.483 142.391 137.483 166.09Z" fill="#0BD4C0" />
           <Path d="M147.09 156.91C123.391 156.91 104.18 137.699 104.18 114C104.18 90.3014 123.391 71.0899 147.09 71.0899C170.788 71.0899 190 90.3014 190 114C190 137.699 170.788 156.91 147.09 156.91Z" fill="#0BD4C0" />
@@ -123,12 +127,12 @@ function ImpCard({ k, on, onPress }: { k: Importance; on: boolean; onPress: () =
         </Svg>
       )}
       {k === 'must' ? (
-        <View style={{ position: 'absolute', top: 78, left: 0, right: 0, alignItems: 'center' }}>
-          <Text style={{ fontFamily: fonts.title, fontSize: 20, color: '#fff' }}>꼭</Text>
-          <Text style={{ fontFamily: fonts.light, fontSize: 14.45, color: '#fff', marginTop: 2 }}>옮기지 않아요</Text>
+        <View style={{ position: 'absolute', top: 76.5, left: -1.5, right: -1.5, alignItems: 'center' }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 20, color: on ? '#111' : '#fff' }}>꼭</Text>
+          <Text style={{ fontFamily: fonts.light, fontSize: 14.45, color: on ? '#111' : '#fff', marginTop: 2 }}>옮기지 않아요</Text>
         </View>
       ) : (
-        <View style={{ position: 'absolute', top: 91, left: 0, right: 0, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', top: 89.5, left: -1.5, right: -1.5, alignItems: 'center' }}>
           <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#000' }}>옮길 수 있음</Text>
           <Text style={{ fontFamily: fonts.light, fontSize: 14, color: '#000', marginTop: 3 }}>기본 값</Text>
         </View>
@@ -187,14 +191,7 @@ function TimePopover({ from, len, onChange, onClose, task }: { from: string; len
     else { let l = (m - startM) / 60; if (l <= 0) l += 24; onChange(from, Math.round(l * 2) / 2); }
   };
   const h = Math.floor(cur / 60), mi = cur % 60;
-  const Col = ({ items, idx, onPick, w }: { items: string[]; idx: number; onPick: (i: number) => void; w: number }) => (
-    <View style={{ width: w, alignItems: 'center' }}>
-      {[-2, -1, 0, 1, 2].map(o => { const k = (idx + o + items.length) % items.length; return (
-        <Pressable key={o} onPress={() => onPick(k)} style={{ height: o === 0 ? 36 : 24, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: o === 0 ? fonts.semibold : fonts.regular, fontSize: o === 0 ? 17 : 13, color: colors.black, opacity: [0.2, 0.4, 1, 0.4, 0.2][o + 2] }}>{items[k]}</Text>
-        </Pressable>); })}
-    </View>
-  );
+  const Col = WheelCol;
   const hours12 = Array.from({ length: 12 }, (_, i) => String(i === 0 ? 12 : i));
   const mins = ['00', '10', '20', '30', '40', '50'];
   return (

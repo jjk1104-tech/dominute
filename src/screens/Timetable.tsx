@@ -6,10 +6,12 @@ import { Button, Card, Divider, Hero, Pill, Screen, Sheet, TextLink, TopBar, Fie
 import { Chevron } from '../components/icons';
 import { DominoArt, DominoType } from '../components/Domino';
 import { KeyDomino } from './Chain';
+import { WheelCol } from '../components/Wheel';
 import { useTopInset } from '../components/ui';
 import { colors, fonts, shadow, type } from '../theme';
 import { ParsedClass, useApp } from '../state/AppState';
 import { WD } from '../lib/time';
+import { toHours } from '../lib/chain';
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const dayIdx = (c: string) => WD.indexOf(c); // 일=0 … 토=6
@@ -65,26 +67,51 @@ const H1 = (t: string, size = 30) => <Text style={{ fontFamily: fonts.titleBold,
 // ── T-07 텍스트 붙여넣기 (236:2644 / 413:263) ──
 export function TimetablePasteScreen() {
   const { navigate, setParsed, demo, back } = useApp();
-  const [text, setText] = useState(demo ? SAMPLE_TEXT : '');
-  const [err, setErr] = useState('');
+  const [text, setText] = useState('');
   const [help, setHelp] = useState(false);
-  const go = () => { const p = parseTimetable(text); if (!p.length) { navigate({ name: 'ttError' }); return; } setParsed(p); navigate({ name: 'ttScan' }); };
+  const [focus, setFocus] = useState(false);
+  const go = () => { const p = parseTimetable(text.trim() ? text : demo ? SAMPLE_TEXT : ''); if (!p.length) { navigate({ name: 'ttError' }); return; } setParsed(p); navigate({ name: 'ttScan' }); };
+  const filled = text.length > 0 || focus;
+  const lines = Math.max(1, text.split('\n').length);
+  const BOX = '0px 6px 16px rgba(5,26,23,0.08), 0px 1px 2px rgba(0,0,0,0.04), inset 0px 1px 0px #FFFFFF';
   return (
     <Screen scroll pad={28} footer={<Button label="수업 확인하기" onPress={go} />}>
+      {/* T-07 (236:2644 · 236:2718 · 413:263 · 413:297) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 27, marginLeft: -4 }}>
-        <Pressable onPress={back} hitSlop={10}><Text style={{ fontFamily: fonts.semibold, fontSize: 19, color: '#111' }}>←</Text></Pressable>
-        <View style={{ marginLeft: 4, marginTop: 2 }}><BackToMethods size={15} /></View>
+        <Pressable onPress={back} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 19, letterSpacing: -0.19, color: '#111' }}>←</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.15, color: '#111', marginLeft: 4, marginTop: 2 }}>다른 방법 선택</Text>
+        </Pressable>
       </View>
-      <View style={{ marginTop: 31, marginLeft: -4 }}>{H1('시간표를 붙여넣어 주세요')}</View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
-        <Text style={{ fontFamily: fonts.light, fontSize: 15, lineHeight: 23, color: '#111' }}>한 줄에 수업 하나씩. 형식은 자유롭게 써도 돼요.</Text>
-        <Pressable onPress={() => setHelp(!help)} style={[st.q, help && { backgroundColor: '#111' }]}><Text style={{ fontSize: 13, fontFamily: fonts.bold, color: help ? colors.mint : '#6A6A74' }}>?</Text></Pressable>
+      <Text style={{ marginTop: 31, marginLeft: -4, fontFamily: fonts.titleBold, fontSize: 30, lineHeight: 41, letterSpacing: -0.9, color: '#111' }}>시간표를 붙여넣어 주세요</Text>
+      <View style={{ marginTop: 3, height: 23, justifyContent: 'center' }}>
+        <Text style={{ fontFamily: fonts.light, fontSize: 15, lineHeight: 23, letterSpacing: -0.15, color: '#111' }}>한 줄에 수업 하나씩. 형식은 자유롭게 써도 돼요.</Text>
+        <Pressable onPress={() => setHelp(!help)} hitSlop={10} accessibilityLabel="도움말" style={{ position: 'absolute', left: 284, top: 0, width: 22, height: 22, borderRadius: 11, backgroundColor: help ? '#111' : '#ECECF0', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 13, fontFamily: fonts.bold, color: help ? colors.mint : '#6A6A74' }}>?</Text>
+        </Pressable>
       </View>
-      <TextInput value={text} onChangeText={t => { setText(t); setErr(''); }} multiline placeholder="텍스트 입력" placeholderTextColor="rgba(17,17,17,0.61)" style={[st.paste, { boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any]} />
-      {err ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.magenta, marginTop: 8 }}>{err}</Text> : null}
-      {help ? <View style={[st.help, { boxShadow: '0px 6px 16px rgba(0,0,0,0.08)' } as any]}>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: '#111', marginBottom: 6 }}>이렇게 써 주세요</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 20, color: '#6A6A74' }}>디자인사 월 13:00-15:00 인문관 301{'\n'}영어회화 월수 15:00-16:15{'\n'}과목 · 요일 · 시간 · 강의실(선택)</Text>
+      <TextInput value={text} onChangeText={setText} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} multiline scrollEnabled={false}
+        placeholder="텍스트 입력" placeholderTextColor="rgba(17,17,17,0.61)"
+        style={[{ marginTop: 37, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', color: '#111', textAlignVertical: 'top', outlineStyle: 'none', boxShadow: BOX } as any,
+          filled ? { backgroundColor: '#FBFBFB', paddingHorizontal: 22, paddingTop: 22, paddingBottom: 22, fontFamily: fonts.regular, fontSize: 15, lineHeight: 29, height: Math.max(63, 44 + lines * 29) }
+            : { backgroundColor: '#DADADA', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 18, fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, letterSpacing: -0.16, height: 63 }]} />
+      {!help ? <View style={{ marginTop: filled ? 46 : 43 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, letterSpacing: -0.15, color: '#111' }}>사진에서 글자 복사하는 법</Text>
+        {['사진 앱에서 시간표 이미지를 열어요', '글자를 길게 눌러 전체 선택 후 복사해요', '여기에 붙여넣으면 수업을 나눠 드려요'].map((t, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginTop: i === 0 ? 10 : 10, height: 22 }}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: '#111', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: '#111' }}>{i + 1}</Text></View>
+            <Text style={{ marginLeft: 12, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111' }}>{t}</Text>
+          </View>
+        ))}
+      </View> : null}
+      {help ? <View style={{ position: 'absolute', left: 24, top: 132, width: 280, height: 124, borderRadius: 15, backgroundColor: '#FBFBFB', borderWidth: 0.83, borderColor: 'rgba(17,17,17,0.07)', paddingLeft: 20, paddingTop: 17, boxShadow: 'inset 0px 0.83px 3.3px #FFFFFF, 0px 1.66px 5px rgba(0,0,0,0.16)', zIndex: 5 } as any}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 11.1, lineHeight: 16, letterSpacing: -0.11, color: '#111' }}>사진에서 글자 복사하는 법</Text>
+        {['사진 앱에서 시간표 이미지를 열어요', '글자를 길게 눌러 전체 선택 후 복사해요', '여기에 붙여넣으면 수업을 나눠 드려요'].map((t, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginTop: i === 0 ? 12 : 7, height: 16 }}>
+            <View style={{ width: 13, height: 13, borderRadius: 6.5, borderWidth: 0.6, borderColor: '#111', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: fonts.medium, fontSize: 8.3, lineHeight: 12, color: '#111' }}>{i + 1}</Text></View>
+            <Text style={{ marginLeft: 9, fontFamily: fonts.regular, fontSize: 10, lineHeight: 15, color: '#111' }}>{t}</Text>
+          </View>
+        ))}
       </View> : null}
     </Screen>
   );
@@ -169,7 +196,7 @@ function ScanGrid({ colored }: { colored?: boolean }) {
       ))}
       {SCAN_BLOCKS.map((b, i) => (
         <View key={i} style={{ position: 'absolute', left: b.x, top: b.y, width: 51, height: b.h ?? 97, overflow: 'hidden' }}>
-          <DominoArt type={b.type} width={51} id={`sg${i}${colored ? 'c' : 'm'}`} mono={!colored} />
+          <View style={{ width: 51, height: 96 }}><DominoArt type={b.type} width={51} id={`sg${i}${colored ? 'c' : 'm'}`} mono={!colored} /></View>
         </View>
       ))}
     </View>
@@ -179,12 +206,14 @@ function ScanGrid({ colored }: { colored?: boolean }) {
 // 미니 시간표 — scan(308×239, 도미노 블록) / result(337×294, 색 블록)
 const BLOCKS: DominoType[] = ['clover', 'face', 'penguin', 'star', 'spark'];
 const RESULT_COLORS = [{ bg: '#0BD4C0', fg: '#111' }, { bg: '#3157FF', fg: '#fff' }, { bg: '#3157FF', fg: '#fff' }, { bg: '#FF2EA6', fg: '#fff' }, { bg: '#C9C9D1', fg: '#000' }, { bg: '#EDEDF0', fg: '#8E8E98' }];
-function MiniGrid({ classes, colored, variant = 'scan', onLong }: { classes: ParsedClass[]; colored?: boolean; variant?: 'scan' | 'result'; onLong?: (i: number, x: number, y: number) => void }) {
+type BRect = { x: number; y: number; w: number; h: number };
+function MiniGrid({ classes, colored, variant = 'scan', onLong, overlay }: { classes: ParsedClass[]; colored?: boolean; variant?: 'scan' | 'result'; onLong?: (i: number, d: number) => void; overlay?: (rect: (ci: number, d: number) => BRect) => React.ReactNode }) {
   const R = variant === 'result';
   const colW = R ? 61.6 : 51, top = R ? 48 : 36, rowH = R ? 30 : 24.5, left = R ? 29 : 34, hours = [9, 10, 11, 12, 13, 14, 15, 16];
   const maxY = top + (hours.length - 0.2) * rowH;
+  const rect = (ci: number, d: number): BRect => { const c = classes[ci]; const [fh, fm] = c.from.split(':').map(Number); const [th, tm] = c.to.split(':').map(Number); const y = top + (fh + fm / 60 - 9) * rowH; return { x: left + (d - 1) * colW, y, w: colW, h: Math.min(maxY, top + (th + tm / 60 - 9) * rowH) - y }; };
   return (
-    <View style={{ width: '100%', height: '100%', backgroundColor: '#FBFBFB' }}>
+    <View style={{ width: '100%', height: '100%', backgroundColor: R ? 'transparent' : '#FBFBFB' }}>
       {['월', '화', '수', '목', '금'].map((d, i) => <Text key={d} style={{ position: 'absolute', left: left + i * colW, width: colW, textAlign: 'center', top: R ? 22 : 15, fontFamily: fonts.medium, fontSize: 14, color: R ? '#111' : '#C5C5C5' }}>{d}</Text>)}
       {hours.map((h, i) => (
         <View key={h} style={{ position: 'absolute', left: 0, right: 0, top: top + i * rowH - 9, flexDirection: 'row', alignItems: 'center' }}>
@@ -197,7 +226,7 @@ function MiniGrid({ classes, colored, variant = 'scan', onLong }: { classes: Par
         const y0 = top + (fh + fm / 60 - 9) * rowH, y1 = Math.min(maxY, top + (th + tm / 60 - 9) * rowH); if (y0 > maxY - 10) return null;
         const col = RESULT_COLORS[ci % RESULT_COLORS.length];
         return (
-          <Pressable key={`${ci}-${d}`} disabled={!onLong} delayLongPress={350} onLongPress={() => onLong?.(ci, 28 + left + (d - 1) * colW + colW, 560 + y0)} style={{ position: 'absolute', left: left + (d - 1) * colW, top: y0, width: colW - (R ? 0 : 1), height: y1 - y0, overflow: 'hidden', backgroundColor: R ? col.bg : undefined, paddingHorizontal: R ? 6 : 0, paddingTop: R ? 5 : 0 }}>
+          <Pressable key={`${ci}-${d}`} disabled={!onLong} delayLongPress={350} onLongPress={() => onLong?.(ci, d)} style={{ position: 'absolute', left: left + (d - 1) * colW, top: y0, width: colW - (R ? 0 : 1), height: y1 - y0, overflow: 'hidden', backgroundColor: R ? col.bg : undefined, paddingHorizontal: R ? 6 : 0, paddingTop: R ? 5 : 0 }}>
             {R ? <>
               <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: col.fg }}>{c.title}</Text>
               <Text style={{ fontFamily: fonts.medium, fontSize: 8, color: col.fg, opacity: 0.8, marginTop: 2 }}>{c.from}-{c.to}</Text>
@@ -205,12 +234,14 @@ function MiniGrid({ classes, colored, variant = 'scan', onLong }: { classes: Par
           </Pressable>
         );
       }))}
+      {overlay ? overlay(rect) : null}
     </View>
   );
 }
 
 // ── T-04 결과 (236:2815) + 밀어서 삭제(T-04b) · 꾹 누르기 메뉴(T-04c) · 삭제 확인(T-04d) · 꾹 누르기 안내(T-04e) ──
 let ttHintShown = false;
+const DIM = 'rgba(0,0,0,0.4)';
 function SwipeRow({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
   const x = useRef(new Animated.Value(0)).current; const open = useRef(false);
   const pan = useRef(PanResponder.create({
@@ -228,7 +259,7 @@ function SwipeRow({ children, onDelete }: { children: React.ReactNode; onDelete:
 export function TimetableResultScreen() {
   const { parsed, setParsed, navigate, registerClasses, settings, showToast, reset } = useApp();
   const [more, setMore] = useState(false);
-  const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ i: number; d: number } | null>(null);
   const [confirm, setConfirm] = useState<number | null>(null);
   const [hint, setHint] = useState(!ttHintShown && parsed.length > 0);
   const shown = more ? parsed : parsed.slice(0, 3);
@@ -252,15 +283,41 @@ export function TimetableResultScreen() {
         <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.1)', marginTop: 24 }} />
         <View style={{ marginTop: 50 }}>{H1(parsed.length ? `수업 ${parsed.length}개를 찾았어요` : '수업을 직접 넣어 주세요')}</View>
         <Button kind="mint" label="+ 수업 추가" onPress={() => navigate({ name: 'ttEdit' })} style={{ marginTop: 35, borderColor: 'rgba(168,255,246,0.1)' }} />
-        {parsed.length ? <View style={[st.scanCard, { height: 294, marginTop: 35 }]}><MiniGrid classes={parsed} variant="result" onLong={(i, x, y) => { setHint(false); ttHintShown = true; setMenu({ i, x, y }); }} /></View> : null}
-        {hint ? (
-          <View style={{ position: 'absolute', left: 28, right: 28, top: 650, zIndex: 5 }}>
-            <View style={{ backgroundColor: '#111', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: '#fff' }}>수업을 꾹 누르면{'\n'}수정하거나 삭제할 수 있어요</Text>
-              <Pressable onPress={() => { setHint(false); ttHintShown = true; }} hitSlop={10}><Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.mint }}>확인</Text></Pressable>
-            </View>
-          </View>
-        ) : null}
+        {/* 꾹 누르기 메뉴가 뜨면 화면 전체가 흐려지고, 누른 수업만 떠올라요 (T-04c 253:269) */}
+        {menu ? <Pressable onPress={() => setMenu(null)} style={{ position: 'absolute', left: -60, right: -60, top: -1500, bottom: -1500, zIndex: 30, backgroundColor: DIM, backdropFilter: 'blur(4px)' } as any} /> : null}
+        {parsed.length ? <View style={[st.scanCard, { height: 294, marginTop: 35, boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any, (menu || hint) && { overflow: 'visible', zIndex: 31 }, menu && ({ boxShadow: 'none', borderColor: 'transparent' } as any)]}>
+          <MiniGrid classes={parsed} variant="result" onLong={(i, d) => { setHint(false); ttHintShown = true; setMenu({ i, d }); }} overlay={rect => {
+            if (menu) {
+              const r = rect(menu.i, menu.d); const c = parsed[menu.i]; const col = RESULT_COLORS[menu.i % RESULT_COLORS.length];
+              const mx = r.x + 70 + 150 > 337 ? r.x - 6 - 150 - 7 : r.x + 70;
+              return <>
+                <Pressable onPress={() => setMenu(null)} style={{ position: 'absolute', left: -2, right: -2, top: -2, bottom: -2, borderRadius: 16, backgroundColor: DIM, backdropFilter: 'blur(4px)' } as any} />
+                <View style={{ position: 'absolute', left: r.x - 6, top: r.y - 3, width: r.w + 7, height: r.h + 6, borderRadius: 6, backgroundColor: col.bg, paddingHorizontal: 6, paddingTop: 5, boxShadow: '0px 10px 30px rgba(0,0,0,0.18), inset 0px 1px 4px #FFFFFF' } as any}>
+                  <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: col.fg }}>{c.title}</Text>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 8, color: col.fg, opacity: 0.8, marginTop: 2 }}>{c.from}-{c.to}</Text>
+                </View>
+                <View style={{ position: 'absolute', left: mx, top: r.y, width: 150, borderRadius: 14, backgroundColor: '#fff', overflow: 'hidden', boxShadow: '0px 10px 30px rgba(0,0,0,0.18)' } as any}>
+                  <Pressable onPress={() => { const i = menu.i; setMenu(null); navigate({ name: 'ttEdit', idx: i }); }} style={{ height: 46, justifyContent: 'center', paddingLeft: 16 }}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#111' }}>수정</Text></Pressable>
+                  <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.08)' }} />
+                  <Pressable onPress={() => { const i = menu.i; setMenu(null); setConfirm(i); }} style={{ height: 45, justifyContent: 'center', paddingLeft: 16 }}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.magenta }}>삭제</Text></Pressable>
+                </View>
+              </>;
+            }
+            if (hint) {
+              const d0 = parsed[0].days.find(d => d >= 1 && d <= 5) ?? 1; const r = rect(0, d0);
+              const tx = Math.min(Math.max(r.x - 3, 8), 337 - 230 - 8);
+              return <>
+                <View pointerEvents="none" style={{ position: 'absolute', left: r.x, top: r.y, width: r.w + 1, height: r.h + 1, borderRadius: 6, borderWidth: 1, borderColor: '#111' }} />
+                <View pointerEvents="none" style={{ position: 'absolute', left: r.x + r.w / 2 - 7, top: r.y + r.h + 7, width: 14, height: 14, backgroundColor: '#111', transform: [{ rotate: '45deg' }] }} />
+                <View style={{ position: 'absolute', left: tx, top: r.y + r.h + 14, width: 230, height: 93, borderRadius: 14, backgroundColor: '#111', paddingLeft: 16, paddingRight: 16, paddingTop: 14, boxShadow: '0px 10px 30px rgba(0,0,0,0.18)' } as any}>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: '#fff' }}>수업을 꾹 누르면{'\n'}수정하거나 삭제할 수 있어요</Text>
+                  <Pressable onPress={() => { setHint(false); ttHintShown = true; }} hitSlop={10} style={{ position: 'absolute', right: 16, bottom: 16 }}><Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.mint }}>확인</Text></Pressable>
+                </View>
+              </>;
+            }
+            return null;
+          }} />
+        </View> : null}
         <View style={{ marginTop: 49 }}>
           {shown.map((c, i) => (
             <View key={i}>
@@ -279,17 +336,7 @@ export function TimetableResultScreen() {
           {parsed.length > 3 && !more ? <Pressable onPress={() => setMore(true)} style={st.morePill}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#111' }}>외 {parsed.length - 3}개 더 보기</Text></Pressable> : null}
         </View>
       </Screen>
-      {/* 꾹 누르기 메뉴 (수정 / 삭제) */}
-      {menu ? (
-        <View style={[StyleSheet.absoluteFill, { zIndex: 40 }]}>
-          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} onPress={() => setMenu(null)} />
-          <View style={[st.menu, { left: Math.min(menu.x, 393 - 170), top: menu.y }]}>
-            <Pressable onPress={() => { const i = menu.i; setMenu(null); navigate({ name: 'ttEdit', idx: i }); }} style={st.menuRow}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: '#111' }}>수정</Text></Pressable>
-            <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.08)' }} />
-            <Pressable onPress={() => { const i = menu.i; setMenu(null); setConfirm(i); }} style={st.menuRow}><Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.magenta }}>삭제</Text></Pressable>
-          </View>
-        </View>
-      ) : null}
+      {menu ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 91, backgroundColor: DIM, backdropFilter: 'blur(4px)' } as any} /> : null}
       {/* 삭제 확인 (confirmSheet 236:3132) */}
       <Sheet visible={confirm != null} onClose={() => setConfirm(null)}>
         <Text style={{ fontFamily: fonts.titleRegular, fontSize: 26, lineHeight: 34, color: '#111', marginTop: 6 }}>이 일정을 삭제할까요?</Text>
@@ -302,14 +349,19 @@ export function TimetableResultScreen() {
 }
 
 // ── 수업 수정 / 추가 (236:2939) ──
-export function TimetableEditScreen({ idx }: { idx?: number }) {
-  const { parsed, setParsed, back } = useApp();
-  const cur = idx != null ? parsed[idx] : undefined;
+export function TimetableEditScreen({ idx, eventId }: { idx?: number; eventId?: string }) {
+  const { parsed, setParsed, back, events, updateClassSeries } = useApp();
+  // 달력에서 연 수업이면, 같은 이름의 수업 일정 묶음에서 요일·시간·강의실을 읽어요
+  const ev = eventId ? events.find(e => e.id === eventId) : undefined;
+  const fromEvent: ParsedClass | undefined = ev && ev.start && ev.end ? { title: ev.title, from: ev.start.slice(11, 16), to: ev.end.slice(11, 16), place: ev.place,
+    days: [...new Set(events.filter(e => e.kind === 'class' && e.title === ev.title && e.start).map(e => new Date(toHours(e.start!.slice(0, 10) + 'T00:00') * 3_600_000).getUTCDay()))].sort() } : undefined;
+  const cur = fromEvent ?? (idx != null ? parsed[idx] : undefined);
   const [f, setF] = useState({ title: cur?.title ?? '', days: cur?.days ?? [1], from: cur?.from ?? '09:00', to: cur?.to ?? '10:30', place: cur?.place ?? '', skipPlace: false, repeat: (cur?.repeat ?? 'weekly') as 'weekly' | 'biweekly' | 'weeks', weeks: cur?.weeks ?? Array.from({ length: 16 }, (_, k) => k + 1) });
   const [sheet, setSheet] = useState<null | 'repeat' | 'time'>(null);
   const save = () => {
     if (!f.title.trim() || !f.days.length) return;
     const c = { title: f.title.trim(), days: f.days, from: f.from, to: f.to, place: f.skipPlace ? undefined : f.place || undefined, repeat: f.repeat, weeks: f.repeat === 'weeks' ? f.weeks : undefined };
+    if (ev) { updateClassSeries(ev.title, c); back(); return; }
     setParsed(idx != null ? parsed.map((x, k) => (k === idx ? c : x)) : [...parsed, c]); back();
   };
   const Label = ({ t }: { t: string }) => <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: '#111' }}>{t}</Text>;
@@ -317,7 +369,7 @@ export function TimetableEditScreen({ idx }: { idx?: number }) {
     <Screen scroll footer={<Button label="저장" onPress={save} />}>
       <TopBar />
       <BackToMethods style={{ marginTop: 4 }} />
-      <View style={{ marginTop: 31 }}>{H1(idx != null ? '수업 수정' : '수업 추가')}</View>
+      <View style={{ marginTop: 31 }}>{H1(idx != null || ev ? '수업 수정' : '수업 추가')}</View>
       <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, color: '#111', marginTop: 16 }}>한 줄에 수업 하나씩. 형식은 자유롭게 써도 돼요.</Text>
       <View style={{ marginTop: 27 }}><Label t="강의명" /><TextInput value={f.title} onChangeText={t => setF({ ...f, title: t })} placeholder="예: 영어회화" placeholderTextColor="rgba(17,17,17,0.35)" style={st.field} /></View>
       <View style={{ marginTop: 31 }}><Label t="요일" />
@@ -333,7 +385,7 @@ export function TimetableEditScreen({ idx }: { idx?: number }) {
           {cur?.place ? <><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#D9D9D9', marginLeft: 8, marginRight: 8 }} /><Text style={{ fontFamily: fonts.regular, fontSize: 14, color: 'rgba(17,17,17,0.54)' }}>인식 결과 '{cur.place}' 확인</Text></> : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TextInput value={f.place} onChangeText={t => setF({ ...f, place: t })} placeholder="예: 인문관 105" placeholderTextColor="rgba(17,17,17,0.35)" editable={!f.skipPlace} style={[st.field, { flex: 1, borderBottomWidth: 0, opacity: f.skipPlace ? 0.4 : 1 }]} />
+          <TextInput value={f.place} onChangeText={t => setF({ ...f, place: t })} placeholder="예: 인문관 105" placeholderTextColor="rgba(17,17,17,0.35)" editable={!f.skipPlace} style={[st.field, { flex: 1, minWidth: 0, width: 0, borderBottomWidth: 0, opacity: f.skipPlace ? 0.4 : 1 }]} />
           <Pressable onPress={() => setF({ ...f, skipPlace: !f.skipPlace })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 43, height: 26, borderRadius: 13, backgroundColor: f.skipPlace ? colors.mint : 'rgba(17,17,17,0.12)', justifyContent: 'center' }}><View style={{ position: 'absolute', left: f.skipPlace ? 20 : 3, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} /></View>
             <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: 'rgba(17,17,17,0.71)' }}>생략하기</Text>
@@ -384,15 +436,6 @@ function TimeSheet({ from, to, onChange, onDone }: { from: string; to: string; o
   const [side, setSide] = useState<'from' | 'to'>('from');
   const cur = side === 'from' ? from : to; const [h, m] = cur.split(':').map(Number);
   const set = (hh: number, mm: number) => { const v = `${String((hh + 24) % 24).padStart(2, '0')}:${String((mm + 60) % 60).padStart(2, '0')}`; side === 'from' ? onChange(v, to) : onChange(from, v); };
-  const Col = ({ val, step, max, onPick, unit }: { val: number; step: number; max: number; onPick: (v: number) => void; unit: string }) => (
-    <View style={{ alignItems: 'center', width: 90 }}>
-      {[-2, -1, 0, 1, 2].map(o => { const v = (val + o * step + max) % max; return (
-        <Pressable key={o} onPress={() => onPick(v)} style={{ height: o === 0 ? 40 : 30, justifyContent: 'center', flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ fontFamily: o === 0 ? fonts.semibold : fonts.regular, fontSize: o === 0 ? 20 : 15, color: '#111', opacity: [0.2, 0.45, 1, 0.45, 0.2][o + 2] }}>{String(v).padStart(2, '0')}</Text>
-          {o === 0 ? <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: '#8A8880', marginLeft: 4 }}>{unit}</Text> : null}
-        </Pressable>); })}
-    </View>
-  );
   return (
     <View>
       <Text style={{ fontFamily: fonts.bold, fontSize: 19, color: '#111' }}>시간</Text>
@@ -405,10 +448,12 @@ function TimeSheet({ from, to, onChange, onDone }: { from: string; to: string; o
           </Pressable>); })}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16 }}>
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 60, height: 40, borderRadius: 10, backgroundColor: '#F2F2F5' }} />
-        <Col val={h} step={1} max={24} unit="시" onPick={v => set(v, m)} />
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 48, height: 36, borderRadius: 10, backgroundColor: '#F2F2F5' }} />
+        <WheelCol w={60} items={Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))} idx={h} onPick={v => set(v, m)} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: '#8A8880', marginRight: 14 }}>시</Text>
         <Text style={{ fontFamily: fonts.semibold, fontSize: 20, color: '#111' }}>:</Text>
-        <Col val={m} step={5} max={60} unit="분" onPick={v => set(h, v)} />
+        <WheelCol w={60} items={Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))} idx={Math.round(m / 5) % 12} onPick={v => set(h, v * 5)} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: '#8A8880' }}>분</Text>
       </View>
       <Button label="완료" onPress={onDone} style={{ marginTop: 20 }} />
     </View>
@@ -473,12 +518,12 @@ export function TimetableErrorScreen() {
   const k = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.sequence([
+      // 프로토타입: 흔들림 0.22초 → 0.28초(가속) → 0.2초 → 무너짐 0.7초(스프링)
       Animated.delay(350),
-      Animated.timing(k, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 0.4, duration: 140, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 1, duration: 140, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 3, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-      Animated.timing(k, { toValue: 4, duration: 300, easing: Easing.out(Easing.back(1.6)), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 1, duration: 220, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 2, duration: 280, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(k, { toValue: 3, duration: 200, easing: Easing.linear, useNativeDriver: false }),
+      Animated.spring(k, { toValue: 4, friction: 6, tension: 60, useNativeDriver: false }),
     ]).start();
   }, []);
   const A = (y: number) => ({ position: 'absolute' as const, top: y + dy });

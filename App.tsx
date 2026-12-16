@@ -30,6 +30,7 @@ function Router() {
     case 'ttDone': return <TimetableDoneScreen />;
     case 'ttShot': return <TimetableShotScreen />;
     case 'ttError': return <TimetableErrorScreen />;
+    case 'classEdit': return <TimetableEditScreen key={r.id} eventId={r.id} />;
     case 'myday': return <MyDayScreen />;
     case 'ttEdit': return <TimetableEditScreen key={String(r.idx)} idx={r.idx} />;
     case 'calendar': return <CalendarScreen />;

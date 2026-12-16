@@ -13,6 +13,7 @@ import { CalMode, useApp } from '../state/AppState';
 import type { Risk, ScheduleEvent } from '../data/types';
 import { addDays, daysInMonth, dateOf, dotDate, firstWeekday, info, MONTH_EN, pad, timeOf, WD, ymd } from '../lib/time';
 import { fmtH, riskByDate, toHours } from '../lib/chain';
+import { usePinTop } from '../components/ui';
 
 const F = {
   suitL: fonts.light, suit: fonts.regular, suitM: fonts.medium, suitSB: fonts.semibold, suitB: fonts.bold,
@@ -241,18 +242,19 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
       <HLine mt={18} />
       {/* 위험 · 마감 · 빠듯 */}
       <View style={{ flexDirection: 'row', marginTop: 14 }}>
-        <Stat n={count('danger')} label="위험" en="Danger" big color={colors.magenta} onPress={() => onStat('danger')} />
-        <Stat n={statuses.length} label="마감" en="Deadline" onPress={() => onStat('all')} />
-        <Stat n={count('tight')} label="빠듯" en="Tight" last onPress={() => onStat('tight')} />
+        <Stat n={count('danger')} label="위험" en="Danger" big color={colors.magenta} on={pick === 'danger' ? PRESS.danger : undefined} onPress={() => onStat('danger')} />
+        <Stat n={statuses.length} label="마감" en="Deadline" on={pick === 'all' ? PRESS.all : undefined} onPress={() => onStat('all')} />
+        <Stat n={count('tight')} label="빠듯" en="Tight" last on={pick === 'tight' ? PRESS.tight : undefined} onPress={() => onStat('tight')} />
         <GlowDot style={{ position: 'absolute', left: 102, top: 30 }} />
         <GlowDot style={{ position: 'absolute', left: 217, top: 30 }} />
       </View>
       {pick ? (() => {
         const list = statuses.filter(x => (pick === 'all' ? true : x.risk === pick)).sort((a, b) => a.task.deadline!.localeCompare(b.task.deadline!));
-        const red = pick === 'danger'; const fg = red ? '#fff' : '#000';
+        // 위험 = 분홍 카드, 빠듯 = 검정 카드, 마감 = 민트 카드
+        const red = pick === 'danger' || pick === 'tight'; const fg = red ? '#fff' : '#000';
         const tagOf = (r: Risk) => (r === 'danger' ? '위험' : r === 'tight' ? '빠듯' : '안정');
         return (
-          <View style={[st.upcoming, red && { backgroundColor: colors.magenta }]}>
+          <View style={[st.upcoming, pick === 'danger' && { backgroundColor: colors.magenta }, pick === 'tight' && { backgroundColor: '#111' }]}>
             <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: fg }}>{pick === 'danger' ? '위험한 마감' : pick === 'tight' ? '빠듯한 마감' : '모든 마감'}</Text>
             {list.length ? list.map((s2, i) => {
               const short = s2.needed - s2.remaining; const dd = Math.round((toHours(dateOf(s2.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
@@ -262,7 +264,7 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20 }}>
                     <Text style={{ width: 64, fontFamily: F.interL, fontSize: 14, color: fg }}>{dotDate(s2.task.deadline!)}</Text>
                     <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.inter, fontSize: 15, color: fg }}>{s2.task.title}</Text>
-                    {pick === 'all' ? <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: s2.risk === 'danger' ? colors.magenta : fg, marginRight: 10 }}>{tagOf(s2.risk)}</Text> : null}
+                    {pick === 'all' ? <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: fg, marginRight: 10 }}>{tagOf(s2.risk)}</Text> : null}
                     <Text style={{ fontFamily: F.suit, fontSize: 14, color: fg }}>{short > 0.05 ? `-${fmtH(short)}h` : dd <= 0 ? 'D-day' : `D-${dd}`}</Text>
                   </View>
                 </Pressable>
@@ -295,9 +297,11 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
     </View>
   );
 }
-function Stat({ n, label, en, big, color, last, onPress }: { n: number; label: string; en: string; big?: boolean; color?: string; last?: boolean; onPress?: () => void }) {
+// 눌린 탭 표시 (238:8185): 1px 테두리 + 안쪽 은은한 빛 — 위험·마감·빠듯 모두 같은 방식, 각자 카드 색으로
+const PRESS = { danger: ['#FF2EA6', '#FFA6D9'], all: ['#0BD4C0', '#A8FFF6'], tight: ['#111111', '#8E8E98'] } as Record<string, [string, string]>;
+function Stat({ n, label, en, big, color, last, on, onPress }: { n: number; label: string; en: string; big?: boolean; color?: string; last?: boolean; on?: [string, string]; onPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityLabel={`${label} 일정 보기`} style={[st.stat, figShadow.card, { marginRight: last ? 0 : 10 }]}>
+    <Pressable onPress={onPress} accessibilityLabel={`${label} 일정 보기`} style={[st.stat, figShadow.card, { marginRight: last ? 0 : 10, borderWidth: 1, borderColor: on ? on[0] : 'transparent' }, on && ({ boxShadow: `4px 4px 6px rgba(0,0,0,0.10), inset 0px 0px 6px ${on[1]}` } as any)]}>
       <Text style={{ fontFamily: F.pSB, fontSize: big ? 25 : 20, lineHeight: big ? 29 : 24, color: color ?? '#111', marginTop: big ? 0 : 3 }}>{n}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
         <Text style={{ fontFamily: F.suit, fontSize: 14, color: '#000' }}>{label}</Text>
@@ -565,10 +569,11 @@ export function DayScreen({ date }: { date: string }) {
   const shown = open ? list : list.filter(e => !pastList.includes(e));
   const i = info(date);
   const go = (d: string) => reset([{ name: 'calendar' }, { name: 'day', date: d }]);
+  const pin = usePinTop();
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <ScrollView contentContainerStyle={{ paddingTop: top, paddingHorizontal: 28, paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', height: 27 }}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', height: 27 }, pin]}>
           <Pressable hitSlop={12} onPress={back} accessibilityLabel="뒤로"><Text style={st.arrow}>←</Text></Pressable>
           <Pressable onPress={() => reset({ name: 'calendar' })} style={{ marginLeft: 18 }} accessibilityLabel="달력으로"><MintClover size={24} /></Pressable>
         </View>
@@ -597,9 +602,9 @@ export function DayScreen({ date }: { date: string }) {
             </View>
           </View>
         ) : null}
-        <View style={{ marginTop: 28, gap: 8, marginHorizontal: pastList.length && !open ? -4 : 0 }}>
+        <View style={{ marginTop: 28, gap: 8, marginHorizontal: -4 }}>
           {pastList.length ? (
-            <Pressable onPress={() => setOpen(!open)} style={[st.pastFold, figShadow.row, open ? { marginHorizontal: -4 } : null]}>
+            <Pressable onPress={() => setOpen(!open)} style={[st.pastFold, { boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 2px 6px rgba(0,0,0,0.16)' } as any]}>
               <Text style={{ flex: 1, fontFamily: F.suit, fontSize: 14, color: '#000' }}>✓  지난 일정 {pastList.length}개</Text>
               <Text style={{ fontFamily: F.suit, fontSize: 14, color: '#000' }}>{open ? '⌃' : '⌄'}</Text>
             </Pressable>
@@ -639,7 +644,7 @@ const st = StyleSheet.create({
   arrow: { fontFamily: fonts.semibold, fontSize: 19, letterSpacing: -0.19, color: '#111', lineHeight: 27 },
   navArrow: { fontFamily: fonts.semibold, fontSize: 14, color: '#111' },
   dot25: { position: 'absolute', left: 6, top: 4, width: 25, height: 25, borderRadius: 12.5 },
-  stat: { width: 105, height: 74, borderRadius: 18, backgroundColor: '#fff', paddingLeft: 16, paddingTop: 10 },
+  stat: { width: 105, height: 74, borderRadius: 18, backgroundColor: '#fff', paddingLeft: 15, paddingTop: 9 },
   upcoming: { marginTop: 28, borderRadius: 15, backgroundColor: colors.mint, paddingHorizontal: 18, paddingTop: 19, paddingBottom: 30 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 445, backgroundColor: '#fff', borderTopLeftRadius: 30, borderTopRightRadius: 30 },
   addBar: { height: 50, borderRadius: 27, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', paddingLeft: 25, paddingRight: 15, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)' },

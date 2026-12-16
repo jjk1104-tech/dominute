@@ -1,12 +1,13 @@
 // F 일정 상세 · 완료 기록
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Divider, Pill, Row, Screen, Sheet, Slider, TextLink, TopBar } from '../components/ui';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button, Divider, Pill, Row, Screen, Sheet, Slider, TextLink, TopBar, useTopInset } from '../components/ui';
 import { MintClover, SH, TightStar4 } from '../components/fig';
 import { DangerStar, TightStar } from '../components/icons';
 import { DominoArt, DominoType } from '../components/Domino';
 import { colors, fonts, shadow, type } from '../theme';
 import { useApp } from '../state/AppState';
+import { KeyDomino } from './Chain';
 import { fmtH, paceFor, toHours } from '../lib/chain';
 import { dateOf, dotDate, timeOf, wdKo } from '../lib/time';
 
@@ -55,7 +56,7 @@ export function DetailScreen({ id }: { id: string }) {
       </>}
       <View style={st.hr} />
       </View>
-      <Pressable onPress={() => navigate({ name: 'add', date: dateOf(ev.start ?? ev.deadline ?? ev.date!) })} style={[st.edit, { boxShadow: SH.chip } as any]}><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#111' }}>수정하기</Text></Pressable>
+      <Pressable onPress={() => ev.kind === 'class' ? navigate({ name: 'classEdit', id: ev.id }) : navigate({ name: 'add', date: dateOf(ev.start ?? ev.deadline ?? ev.date!) })} style={[st.edit, { boxShadow: SH.chip } as any]}><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#111' }}>수정하기</Text></Pressable>
       {later.length ? <View style={{ marginTop: 117 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: '#111', marginRight: 13 }}>이 일정이 밀리면 영향을 받아요</Text>
@@ -82,55 +83,79 @@ export function DetailScreen({ id }: { id: string }) {
 }
 
 // 완료 기록 도미노 (R-16 · 흔들림 1~6 키프레임: 2번째는 흔들리고 4번째는 통 튀어요 — 한 번만)
-function DoneDominoes() {
-  const p = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(p, { toValue: 5, duration: 1100, delay: 300, easing: Easing.linear, useNativeDriver: false }).start(); }, []);
-  const K = [0, 1, 2, 3, 4, 5];
-  const d2x = p.interpolate({ inputRange: K, outputRange: [161, 167, 158, 157, 155, 156].map(v => v - 157) });
-  const d2r = p.interpolate({ inputRange: K, outputRange: [15, 15, 30, 12, 15, 15].map(v => `${-v}deg`) });
-  const d4y = p.interpolate({ inputRange: K, outputRange: [315, 289, 315, 305, 315, 315].map(v => v - 315) });
-  const d3x = p.interpolate({ inputRange: K, outputRange: [230, 234, 229, 230, 230, 230].map(v => v - 230) });
-  // 피그마 가운데 좌표 (프레임 기준) → 화면 안쪽 좌표 (왼쪽 여백 28)
-  const at = (cx: number, cy: number, w: number, h: number) => ({ position: 'absolute' as const, left: cx - 28 - w / 2, top: cy - 245 - h / 2, width: w, height: h });
+// ── R-16 마감 완료 (298:5287) ──
+// 모션(한 번만): 369:270 기울기 → 298:5287 (0.7초) → 흔들림 1~6 → 298:5287. 시간은 피그마 프로토타입 그대로.
+// [가운데 x, 가운데 y, 시계방향 각도] — 순서: 369:270, 298:5287, 흔들림1, 2, 3, 4, 5, 6, 298:5287
+type DKF = [number, number, number];
+const DONE_KF: { type: DominoType; f: DKF[] }[] = [
+  { type: 'star', f: Array(9).fill([82, 317.5, 0]) },
+  { type: 'face', f: [[157, 312.5, 22], [156, 316.5, 0], [161, 316.5, 13], [167.5, 312.5, 17], [157.5, 314.5, -12], [158, 317, 3], [155, 316.5, 0], [156, 316.5, 0], [156, 316.5, 0]] },
+  { type: 'penguin', f: [[230, 317, 0], [230, 317, 0], [230, 317, 0], [233.5, 314.5, 4], [229, 317, -1], [230, 317, 0], [230, 317, 0], [230, 317, 0], [230, 317, 0]] },
+  { type: 'clover', f: [[302, 295, 0], [302, 316, 0], [302, 316, 0], [302, 290, 0], [302, 316, 0], [302, 306, 0], [302, 316, 0], [302, 313, 0], [302, 316, 0]] },
+];
+function DoneSlider({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
+  const W = 337; const f = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  const startX = useRef(0); const cb = useRef(onChange); cb.current = onChange; const lim = useRef({ min, max }); lim.current = { min, max };
+  const set = (x: number) => { const r = Math.max(0, Math.min(1, x / W)); const v = lim.current.min + r * (lim.current.max - lim.current.min); cb.current(Math.round(v * 2) / 2); };
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: e => { startX.current = e.nativeEvent.locationX; set(startX.current); },
+    onPanResponderMove: (_, g) => set(startX.current + g.dx),
+  })).current;
   return (
-    <View style={{ height: 150, marginTop: 22 }}>
-      <View style={[at(82, 318, 56, 106), { transform: [{ rotate: '-90deg' }] }]}><DominoArt type="star" width={56} id="dn0" /></View>
-      <Animated.View style={[at(157, 317, 56, 106), { transform: [{ translateX: d2x }, { rotate: d2r }] }]}><DominoArt type="face" width={56} id="dn1" /></Animated.View>
-      <Animated.View style={[at(230, 316, 56, 106), { transform: [{ translateX: d3x }] }]}><DominoArt type="penguin" width={56} id="dn2" /></Animated.View>
-      <Animated.View style={[at(302, 315, 56, 106), { transform: [{ translateY: d4y }, { rotate: '15deg' }] }]}><DominoArt type="clover" width={56} id="dn3" /></Animated.View>
+    <View {...pan.panHandlers} style={{ width: W, height: 26, justifyContent: 'center', cursor: 'pointer' } as any}>
+      <View pointerEvents="none" style={{ height: 6, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.07)' }}><View style={{ width: W * f, height: 6, borderRadius: 999, backgroundColor: colors.mint }} /></View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: W * f - 10, top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', boxShadow: '0px 2px 6px rgba(5,26,23,0.16)' } as any} />
     </View>
   );
 }
 
 export function DoneScreen({ id }: { id: string }) {
   const { events, pace, completeTask, reset, showToast } = useApp();
+  const top = useTopInset(); const dy = top - 59;
   const ev = events.find(e => e.id === id);
-  const [how, setHow] = useState<'no' | 'little' | 'lot'>('little');
+  const [how, setHow] = useState<'no' | 'little' | 'lot' | null>(null);
   const [actual, setActual] = useState((ev?.estimate ?? 4) * 1.25);
+  const k = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const T = (to: number, d: number, e: any) => Animated.timing(k, { toValue: to, duration: d, easing: e, useNativeDriver: false });
+    Animated.sequence([
+      Animated.delay(250),
+      T(1, 700, Easing.inOut(Easing.quad)), Animated.delay(250),
+      T(2, 320, Easing.in(Easing.quad)), T(3, 120, Easing.out(Easing.quad)), T(4, 320, Easing.inOut(Easing.quad)),
+      T(5, 160, Easing.out(Easing.quad)), T(6, 160, Easing.in(Easing.quad)), T(7, 90, Easing.out(Easing.quad)), T(8, 90, Easing.in(Easing.quad)),
+    ]).start();
+  }, []);
   if (!ev) return null;
   const est = ev.estimate ?? 4;
   const count = pace.filter(p => p.taskType === ev.taskType).length + 1;
-  const pick = (h: typeof how) => { setHow(h); setActual(h === 'no' ? est : h === 'little' ? est * 1.25 : est * 1.8); };
-  const ratio = (how === 'no' ? est : actual) / est;
+  const pick = (h: 'no' | 'little' | 'lot') => { setHow(h); setActual(h === 'no' ? est : h === 'little' ? est * 1.25 : est * 1.8); };
+  const ratio = (how === 'no' || !how ? est : actual) / est;
   const save = (skip?: boolean) => { completeTask(id, skip ? undefined : how === 'no' ? est : actual); reset({ name: 'calendar' }); showToast({ message: `${ev.title} 완료! 내 속도에 반영했어요` }); };
-  const types: DominoType[] = ['star', 'face', 'penguin', 'clover'];
+  const A = (y: number) => ({ position: 'absolute' as const, top: y + dy });
+  const PILL = (on: boolean) => ({ width: 96, height: 57, borderRadius: 100, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, backgroundColor: on ? '#111' : '#FBFBFB', borderColor: on ? 'rgba(168,255,246,0.1)' : 'rgba(17,17,17,0.07)', boxShadow: on ? 'inset 0px 1px 4px #0BD4C0, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' : 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any);
+  const tt = ev.taskType ?? '과제';
   return (
-    <Screen scroll footer={<Button label="저장" onPress={() => save()} />}>
-      <TopBar />
-      <Text style={{ fontFamily: fonts.title, fontSize: 35, lineHeight: 47, color: '#111', marginTop: 20 }}>{ev.title}{'\n'}완료했어요</Text>
-      <DoneDominoes />
-      <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: '#111', textAlign: 'center', marginTop: 34 }}>예상보다 오래 걸렸나요?</Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 40, marginBottom: 36 }}>
-        {([['no', '아니요'], ['little', '조금'], ['lot', '많이']] as const).map(([k, l]) => <Pressable key={k} onPress={() => pick(k)} style={[st.big, how === k ? ({ backgroundColor: '#111', borderColor: 'rgba(168,255,246,0.1)', boxShadow: SH.chipOn } as any) : ({ boxShadow: SH.chip } as any)]}><Text style={{ fontFamily: fonts.medium, fontSize: 16, color: how === k ? colors.mint : '#111' }}>{l}</Text></Pressable>)}
-      </View>
-      {how !== 'no' ? <View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}><Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: '#111' }}>실제 걸린 시간</Text><Text style={{ fontFamily: fonts.bold, fontSize: 19, color: '#111' }}>{fmtH(actual)}시간</Text></View>
-        <Slider value={actual} min={est * 0.5} max={est * 3} onChange={setActual} />
-        <View style={{ flexDirection: 'row' }}><Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: '#111' }}>빨리 끝남</Text><Text style={{ fontFamily: fonts.regular, fontSize: 14, color: '#111' }}>오래 걸림</Text></View>
-      </View> : null}
-      <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.1)', marginTop: 16 }} /><Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111', marginTop: 12 }}>{ev.taskType ?? '과제'} 기록이 {count}개 쌓였어요.{'\n'}{count >= 3 ? `앞으로 ${ev.taskType}는 예상 시간 ×${(Math.round(((paceFor(ev.taskType, pace) * (count - 1) + ratio) / count) * 10) / 10).toFixed(1)}로 계산할게요.` : '3개가 쌓이면 다음 예상 시간에 반영돼요.'}</Text>
-      <TextLink label="건너뛰기" onPress={() => save(true)} style={{ marginTop: 18 }} />
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={[A(59), { left: 0, right: 0, paddingHorizontal: 28 }]}><TopBar /></View>
+      <Text style={[A(131), { left: 28, width: 345, fontFamily: fonts.title, fontSize: 35, lineHeight: 47, letterSpacing: -1.05, color: '#111' }]}>{ev.title}{'\n'}완료했어요</Text>
+      {DONE_KF.map((d, i) => <KeyDomino key={d.type} type={d.type} width={56} k={k} frames={d.f} id={`dn${i}`} dy={dy} />)}
+      <Text style={[A(417), { left: 28, width: 337, textAlign: 'center', fontFamily: fonts.regular, fontSize: 16, lineHeight: 25, letterSpacing: -0.16, color: '#111' }]}>예상보다 오래 걸렸나요?</Text>
+      {([['no', '아니요', 41], ['little', '조금', 149], ['lot', '많이', 257]] as const).map(([key, l, x]) => (
+        <Pressable key={key} onPress={() => pick(key)} style={[A(482), { left: x }, PILL(how === key)]}><Text style={{ fontFamily: fonts.medium, fontSize: 16, color: how === key ? colors.mint : '#111' }}>{l}</Text></Pressable>
+      ))}
+      {how && how !== 'no' ? <>
+        <Text style={[A(579), { left: 28, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111' }]}>실제 걸린 시간</Text>
+        <Text style={[A(574), { right: 28, fontFamily: fonts.bold, fontSize: 19, lineHeight: 27, letterSpacing: -0.19, color: '#111' }]}>{fmtH(actual)}시간</Text>
+        <View style={[A(603), { left: 28 }]}><DoneSlider value={actual} min={est * 0.5} max={est * 2.5} onChange={setActual} /></View>
+        <Text style={[A(631), { left: 28, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111', opacity: 0.5 }]}>빨리 끝남</Text>
+        <Text style={[A(631), { right: 28, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111', opacity: 0.5 }]}>오래 걸림</Text>
+      </> : null}
+      <View style={[A(667), { left: 28, width: 337, height: 1, backgroundColor: 'rgba(17,17,17,0.1)' }]} />
+      <Text style={[A(680), { left: 28, width: 337, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#111' }]}>{tt.replace(/ 준비$/, '')} 기록이 {count}개 쌓였어요.{'\n'}{count >= 3 ? `앞으로 ${tt.replace(/ 준비$/, '')}는 예상 시간 ×${(Math.round(((paceFor(ev.taskType, pace) * (count - 1) + ratio) / count) * 10) / 10).toFixed(1)}으로 계산할게요.` : '3개가 쌓이면 다음 예상 시간에 반영돼요.'}</Text>
+      {/* 아무것도 고르지 않았으면 '건너뛰기', 고르면 '저장' */}
+      <View style={[A(760), { left: 28, width: 337 }]}><Button label={how ? '저장' : '건너뛰기'} onPress={() => save(!how)} /></View>
+    </View>
   );
 }
 

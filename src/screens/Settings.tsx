@@ -29,7 +29,6 @@ export function SettingsScreen() {
         <Section title="내 기록"><Card><Row label="이번 학기 막아 낸 연쇄" value={`${chains.length + (demo ? 9 : 0)}번`} onPress={() => navigate({ name: 'setting', key: 'chains' })} /></Card></Section>
         <Section title="내 속도"><Card>{types.length ? <Rows items={types.map(t => <Row key={t} label={t} value={`×${paceFor(t, pace).toFixed(1)}`} onPress={() => navigate({ name: 'setting', key: `pace:${t}` })} />)} /> : <Row label="아직 기록이 없어요" />}</Card></Section>
         <Section title="기타"><Card><Rows items={[
-          <Row label="시간표" value={settings.semester} onPress={() => navigate({ name: 'ttResult' })} />,
           <Row label="시간표 가져오기" value="텍스트 · 직접" onPress={() => navigate({ name: 'ttImport' })} />,
           <Row label="알림" value={settings.alerts.danger ? '켜짐' : '꺼짐'} onPress={() => navigate({ name: 'setting', key: 'alerts' })} />,
           <Row label="발표용 데모 모드" value={demo ? '켜짐' : '꺼짐'} onPress={() => { if (!demo) { enterDemo(); showToast({ message: '데모 모드: 예시 일정으로 바꿨어요 (저장 안 됨)' }); } }} />,
@@ -94,15 +93,38 @@ export function SettingDetailScreen({ k }: { k: string }) {
     </Screen>
   );
   if (k === 'chains') {
-    const n = chains.length + (demo ? 9 : 0); const types: DominoType[] = ['clover', 'penguin', 'face', 'star', 'spark'];
+    // S-05 막아 낸 연쇄 (371:396)
+    const n = chains.length + (demo ? 9 : 0);
+    const PAT = ['#111111', '#3157FF', '#111111', '#FF2EA6', '#111111', '#3157FF', '#111111', '#111111', '#3157FF', '#111111', '#FF2EA6'];
+    const CARD = { backgroundColor: '#FBFBFB', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.07), inset 0px 1px 4px #FFFFFF' } as any;
     return (
-      <Screen scroll><TopBar /><DHead label="MY RECORD" title={`막아 낸 연쇄`} />
-        <Card style={{ paddingVertical: 20 }}>
-          <Text style={{ fontFamily: fonts.num, fontSize: 72, color: colors.black }}>{n}<Text style={type.subtitle}>번</Text></Text>
-          <View style={{ flexDirection: 'row', gap: 5, marginVertical: 12, flexWrap: 'wrap' }}>{Array.from({ length: Math.min(n, 12) }, (_, i) => <DominoArt key={i} type={types[i % 5]} width={18} id={`cr${i}`} />)}</View>
-          <Text style={CAP}>이번 학기에 대안을 적용해서 막아 낸 연쇄예요.</Text>
-        </Card>
-        <Section title="최근 기록" style={{ marginTop: 22 }}><Card>{chains.length ? <Rows items={chains.slice(0, 6).map((c, i) => <Row key={i} label={`${dotDate(c.date)} ${c.added}`} value={`${c.task} +${fmtH(c.gained)}h`} valueColor={colors.blue} />)} /> : <Row label="아직 기록이 없어요" />}</Card></Section>
+      <Screen scroll><TopBar />
+        <View style={{ marginTop: -6, marginLeft: 1 }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, letterSpacing: 0.96, color: '#6B6B75' }}>MY RECORD</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 28, lineHeight: 35, letterSpacing: -0.84, color: '#111', marginTop: 6 }}>막아 낸 연쇄</Text>
+        </View>
+        <View style={[CARD, { marginTop: 24, paddingLeft: 16, paddingRight: 16, paddingTop: 22, paddingBottom: 22 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 28, lineHeight: 35, letterSpacing: -0.84, color: '#111' }}>{n}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 20, lineHeight: 25, color: '#111', marginLeft: 6, marginBottom: 2 }}>번</Text>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
+            {Array.from({ length: Math.min(n, 13) }, (_, i) => <View key={i} style={{ width: 16, height: 30, borderRadius: 4, backgroundColor: PAT[i % PAT.length] }} />)}
+          </View>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 15, color: '#6B6B75', marginTop: 14 }}>이번 학기에 대안을 적용해서 막아 낸 연쇄예요.</Text>
+        </View>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: '#111', marginTop: 22 }}>최근 기록</Text>
+        <View style={[CARD, { marginTop: 10, paddingHorizontal: 16, paddingVertical: 6 }]}>
+          {chains.length ? chains.slice(0, 6).map((c, i) => (
+            <View key={i}>
+              {i ? <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.08)' }} /> : null}
+              <View style={{ height: 52, flexDirection: 'row', alignItems: 'center' }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>{dotDate(c.date)} {c.added}</Text>
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.blue }}>{c.task} +{fmtH(c.gained)}h</Text>
+              </View>
+            </View>
+          )) : <View style={{ height: 52, justifyContent: 'center' }}><Text style={{ fontFamily: fonts.regular, fontSize: 15, color: '#111' }}>아직 기록이 없어요</Text></View>}
+        </View>
       </Screen>
     );
   }
@@ -159,7 +181,7 @@ export function MyDayScreen() {
   const Val = ({ t }: { t: string }) => <Text style={{ fontFamily: fonts.medium, fontSize: 20, lineHeight: 25, color: '#000' }}>{t}</Text>;
   const Ends = ({ a, b }: { a: string; b: string }) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -6 }}><Text style={my.end}>{a}</Text><Text style={my.end}>{b}</Text></View>;
   const Unsure = ({ k }: { k: MyKey }) => avg[k]
-    ? <View style={[my.chip, { borderColor: colors.blue, backgroundColor: '#F6F8F8', width: 157 }, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.blue }}>✓ 평균값으로 계산 중</Text></View>
+    ? <Pressable onPress={() => setAvg(x => ({ ...x, [k]: false }))} style={[my.chip, { borderColor: colors.blue, backgroundColor: '#F6F8F8', width: 157 }, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.blue }}>✓ 평균값으로 계산 중</Text></Pressable>
     : <Pressable onPress={() => useAvg(k)} style={[my.chip, { boxShadow: SHADOW } as any]}><Text style={{ fontFamily: fonts.medium, fontSize: 14, color: '#000' }}>잘 모르겠어요</Text></Pressable>;
   const Line = () => <View style={{ height: 1, backgroundColor: 'rgba(0,0,0,0.2)' }} />;
   return (

@@ -24,11 +24,19 @@ export function Screen({ children, scroll = false, footer, bg = colors.bg, style
   );
 }
 
+// 상단 ← ✣ 줄은 탭바처럼 화면 위에 고정돼요 (스크롤해도 그대로) — 웹은 sticky, 위 상태바 영역까지 흰 배경으로 덮어요
+export function usePinTop(): any {
+  const top = useTopInset();
+  if (Platform.OS !== 'web') return null;
+  return { position: 'sticky', top: 0, zIndex: 20, marginTop: -top, paddingTop: top, height: 27 + top, marginHorizontal: -40, paddingHorizontal: 40, backgroundColor: '#FFFFFF' };
+}
+
 // ←  ✣  (뒤로 + 홈 클로버) — 피그마 Frame 91
 export function TopBar({ onBack, right, showBack = true }: { onBack?: () => void; right?: React.ReactNode; showBack?: boolean }) {
   const { back, reset } = useApp();
+  const pin = usePinTop();
   return (
-    <View style={st.topBar}>
+    <View style={[st.topBar, pin]}>
       <View style={st.row}>
         {showBack ? <Pressable hitSlop={12} onPress={onBack ?? back} style={{ marginRight: 18 }} accessibilityLabel="뒤로"><Text style={{ fontFamily: fonts.semibold, fontSize: 19, lineHeight: 27, letterSpacing: -0.19, color: '#111' }}>←</Text></Pressable> : null}
         <Pressable hitSlop={8} onPress={() => reset({ name: 'calendar' })} accessibilityLabel="홈"><MintClover size={24} /></Pressable>
