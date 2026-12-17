@@ -89,31 +89,15 @@ function MediaView({ media, bg, dy }: { media: Media; bg: string; dy: number }) 
     </View>
   );
 }
-// 웹(아이폰 사파리·홈 화면 앱 포함): 영상 태그를 직접 그려요.
-// 아이폰은 '소리 끔 + 화면 안 재생 + 자동 재생'이 태그에 처음부터 붙어 있어야 컨트롤 없이 저절로 재생돼요.
-let webCss = false;
-function webVideoCss() {
-  if (webCss || typeof document === 'undefined') return; webCss = true;
-  const st = document.createElement('style');
-  st.textContent = `video.ob::-webkit-media-controls, video.ob::-webkit-media-controls-start-playback-button, video.ob::-webkit-media-controls-overlay-play-button, video.ob::-webkit-media-controls-panel { display: none !important; -webkit-appearance: none; }`;
-  document.head.appendChild(st);
-}
+// 웹(아이폰 사파리·홈 화면 앱 포함): 영상 대신 '한 번만 재생되는 움직이는 이미지(WebP)'를 그려요.
+// 아이폰은 <video> 를 자동 재생 규칙·저전력 모드·화면 확대 때문에 안 보여주거나, 보이지 않는 영상 층이 터치를 가로채는 문제가 있었어요.
+// 이미지는 그런 제약이 없어서 사파리·홈 화면 앱 모두 똑같이 나오고 터치도 막지 않아요. (원본 영상에서 그대로 변환, 마지막 장면에서 멈춤)
 function WebOnceVideo({ src, w, h, bg }: { src: string; w: number; h: number; bg: string }) {
-  webVideoCss();
-  const ref = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    const v = ref.current; if (!v) return; v.muted = true;
-    const tryPlay = () => { if (v.paused && !v.ended) v.play()?.catch(() => {}); };
-    tryPlay();
-    // 저전력 모드 등으로 자동 재생이 막히면, 화면을 처음 만질 때 한 번 더 재생해요 (한 번만)
-    document.addEventListener('pointerdown', tryPlay, { once: true, capture: true });
-    return () => document.removeEventListener('pointerdown', tryPlay, { capture: true } as any);
-  }, [src]);
   return (
     <View pointerEvents="none" style={{ width: w, height: h, backgroundColor: bg }}>
-      {React.createElement('video', {
-        ref, src, poster: src.replace(/\.mp4$/, '.jpg'), className: 'ob', autoPlay: true, muted: true, playsInline: true, 'webkit-playsinline': 'true', preload: 'auto', disablePictureInPicture: true, controls: false, loop: false,
-        style: { width: w, height: h, objectFit: 'cover', backgroundColor: bg, display: 'block', pointerEvents: 'none' },
+      {React.createElement('img', {
+        src, alt: '', draggable: false, decoding: 'async',
+        style: { width: w, height: h, objectFit: 'cover', display: 'block', pointerEvents: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' },
       })}
     </View>
   );

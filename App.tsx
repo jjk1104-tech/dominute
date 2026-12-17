@@ -83,7 +83,7 @@ function PhoneFill({ children }: { children: React.ReactNode }) {
   // transform 은 그림만 키워서 아이폰에서 영상이 안 그려지거나 터치 위치가 어긋나는 문제가 있었어요. zoom 은 실제 크기로 다시 배치해요.
   React.useLayoutEffect(() => { const el = zoomRef.current as HTMLElement | null; if (el && el.style) (el.style as any).zoom = String(sc); frameZoom.z = sc; }, [sc, box]);
   return (
-    <View onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || box.w !== w || box.h !== h) setBox({ w, h }); }}
+    <View onLayout={e => { const w = Math.round(e.nativeEvent.layout.width), h = Math.round(e.nativeEvent.layout.height); if (!box || Math.abs(box.w - w) > 1 || Math.abs(box.h - h) > 1) setBox({ w, h }); }}
       style={{ position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: tall ? 'flex-start' : 'center' } as any}>
       {box ? (
         <View ref={zoomRef} style={{ width: PHONE_W, height: fh, overflow: 'hidden', backgroundColor: '#fff' }}>
@@ -131,7 +131,7 @@ function setupInstallableWeb() {
   document.title = 'Do.minute plan';
   // 두 번 톡 확대 · 두 손가락 확대를 막아요 (아이폰은 user-scalable=no 를 무시해서 화면이 커지고 터치가 어긋났어요)
   const css = document.createElement('style');
-  css.textContent = 'html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}';
+  css.textContent = 'html,body,#root{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;margin:0}html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}';
   document.head.appendChild(css);
   const stop = (e: Event) => e.preventDefault();
   document.addEventListener('gesturestart', stop, { passive: false } as any);
