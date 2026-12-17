@@ -74,12 +74,15 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== 'web') return <>{children}</>;
   if (width < 600) {
-    // 폰 브라우저: 주소창 때문에 화면이 852보다 작아요 → 피그마 크기(393×852) 그대로 그리고 화면에 맞게 줄여요
-    const sc = Math.min(width / PHONE_W, height / PHONE_H);
+    // 폰(브라우저·홈 화면 앱): 폭을 피그마 393에 맞춰 키우고, 화면이 피그마보다 길면 그만큼 아래로 늘려서 꽉 채워요.
+    // 화면이 더 짧으면(주소창·작은 폰) 393×852 전체가 보이도록 줄여요.
+    const tall = height / width >= PHONE_H / PHONE_W - 0.01;
+    const sc = tall ? width / PHONE_W : Math.min(width / PHONE_W, height / PHONE_H);
+    const fh = tall ? height / sc : PHONE_H;
     return (
-      <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <View style={{ width: PHONE_W, height: PHONE_H, transform: [{ scale: sc }], overflow: 'hidden', backgroundColor: '#fff' }}>
-          <FrameSize.Provider value={{ width: PHONE_W, height: PHONE_H }}>{children}</FrameSize.Provider>
+      <View style={{ flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ width: PHONE_W, height: fh, transform: [{ scale: sc }], overflow: 'hidden', backgroundColor: '#fff' }}>
+          <FrameSize.Provider value={{ width: PHONE_W, height: fh }}>{children}</FrameSize.Provider>
         </View>
       </View>
     );
@@ -95,6 +98,29 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
+
+// 홈 화면에 추가하면 앱처럼 열리게 (아이콘 · 이름 · 전체 화면 · 오프라인)
+function setupInstallableWeb() {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  const B = '/dominute/';
+  const add = (tag: 'link' | 'meta', attrs: Record<string, string>) => {
+    const key = tag === 'link' ? `link[rel="${attrs.rel}"]` : `meta[name="${attrs.name}"]`;
+    const el = (document.head.querySelector(key) as HTMLElement) ?? document.head.appendChild(document.createElement(tag));
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  };
+  add('link', { rel: 'manifest', href: B + 'manifest.json' });
+  add('link', { rel: 'apple-touch-icon', href: B + 'apple-touch-icon.png' });
+  add('link', { rel: 'icon', href: B + 'favicon-32.png' });
+  add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+  add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+  add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
+  add('meta', { name: 'apple-mobile-web-app-title', content: 'Do.minute' });
+  add('meta', { name: 'theme-color', content: '#FFFFFF' });
+  add('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' });
+  document.title = 'Do.minute plan';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(B + 'sw.js', { scope: B }).catch(() => {});
+}
+setupInstallableWeb();
 
 export default function App() {
   const [loaded] = useFonts({
