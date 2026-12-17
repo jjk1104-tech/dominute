@@ -289,25 +289,7 @@ function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: numbe
             </Pressable>
           </View>
         );
-      })() : upcoming.length ? (
-        <View style={st.upcoming}>
-          <Text style={{ fontFamily: F.pM, fontSize: 13, lineHeight: 15, color: '#000' }}>다가오는 마감</Text>
-          {upcoming.map((s, i) => {
-            const short = s.needed - s.remaining; const dd = Math.round((toHours(dateOf(s.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
-            const fg = '#000';
-            return (
-              <Pressable key={s.task.id} onPress={() => navigate({ name: 'detail', id: s.task.id })}>
-                {i ? <View style={{ height: 0.5, backgroundColor: '#111', marginTop: 20 }} /> : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: i ? 20 : 20 }}>
-                  <Text style={{ width: 64, fontFamily: F.interL, fontSize: 14, color: fg }}>{dotDate(s.task.deadline!)}</Text>
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.inter, fontSize: 15, color: fg }}>{s.task.title}</Text>
-                  <Text style={{ fontFamily: F.suit, fontSize: 14, color: fg }}>{short > 0.05 ? `-${fmtH(short)}h` : dd <= 0 ? 'D-day' : `D-${dd}`}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+      })() : null /* 다가오는 마감 카드는 없앴어요 */}
     </View>
   );
 }
