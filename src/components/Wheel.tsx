@@ -1,5 +1,6 @@
 // 시간 다이얼 — 위아래로 끌거나(터치) 마우스 휠을 돌리면 값이 한 칸씩 돌아가요. 칸을 눌러도 바로 골라져요.
 import React, { useEffect, useRef, useState } from 'react';
+import { gz } from '../lib/screen';
 import { Animated, PanResponder, Platform, Pressable, Text, View } from 'react-native';
 import { colors, fonts } from '../theme';
 
@@ -18,10 +19,10 @@ export function WheelCol({ items, idx, onPick, w, loop = true }: { items: string
     onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dy) > 4,
     onPanResponderGrant: () => { start.current = cur.current; setDrag(true); },
     onPanResponderMove: (_, g) => {
-      const steps = Math.round(-g.dy / ROW);
+      const steps = Math.round(-gz(g.dy) / ROW);
       const k = norm(start.current + steps);
       if (k !== cur.current) pick.current(k);
-      off.setValue(g.dy + steps * ROW);
+      off.setValue(gz(g.dy) + steps * ROW);
     },
     onPanResponderRelease: () => { setDrag(false); Animated.spring(off, { toValue: 0, useNativeDriver: false, friction: 7 }).start(); },
     onPanResponderTerminate: () => { setDrag(false); off.setValue(0); },

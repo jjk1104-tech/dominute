@@ -1,5 +1,6 @@
 // F 일정 상세 · 완료 기록
 import React, { useEffect, useRef, useState } from 'react';
+import { gz } from '../lib/screen';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Divider, Pill, Row, Screen, Sheet, Slider, TextLink, TopBar, useTopInset } from '../components/ui';
 import { MintClover, SH, TightStar4 } from '../components/fig';
@@ -100,8 +101,8 @@ function DoneSlider({ value, min, max, onChange }: { value: number; min: number;
   const set = (x: number) => { const r = Math.max(0, Math.min(1, x / W)); const v = lim.current.min + r * (lim.current.max - lim.current.min); cb.current(Math.round(v * 2) / 2); };
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: e => { startX.current = e.nativeEvent.locationX; set(startX.current); },
-    onPanResponderMove: (_, g) => set(startX.current + g.dx),
+    onPanResponderGrant: e => { startX.current = gz(e.nativeEvent.locationX); set(startX.current); },
+    onPanResponderMove: (_, g) => set(startX.current + gz(g.dx)),
   })).current;
   return (
     <View {...pan.panHandlers} style={{ width: W, height: 26, justifyContent: 'center', cursor: 'pointer' } as any}>

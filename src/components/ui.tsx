@@ -1,5 +1,6 @@
 // 공통 부품: 화면 틀, 헤더, 카드, 버튼, 칩, 토글, 슬라이더, 시트, 토스트
 import React, { useRef, useState } from 'react';
+import { gz } from '../lib/screen';
 import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CloverThumb, MintClover, SH } from './fig';
@@ -124,8 +125,8 @@ export function Slider({ value, min, max, step = 0.5, onChange }: { value: numbe
   const frac = (value - min) / (max - min);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e) => { const x = e.nativeEvent.locationX; if (x != null && wRef.current > 1) { const raw = min + (x / wRef.current) * (max - min); onChangeRef.current(clamp(Math.round(raw / step) * step, min, max)); startV.current = clamp(Math.round(raw / step) * step, min, max); } else startV.current = valueRef.current; },
-    onPanResponderMove: (_, g) => { const raw = startV.current + (g.dx / wRef.current) * (max - min); onChangeRef.current(clamp(Math.round(raw / step) * step, min, max)); },
+    onPanResponderGrant: (e) => { const x = e.nativeEvent.locationX == null ? null : gz(e.nativeEvent.locationX); if (x != null && wRef.current > 1) { const raw = min + (x / wRef.current) * (max - min); onChangeRef.current(clamp(Math.round(raw / step) * step, min, max)); startV.current = clamp(Math.round(raw / step) * step, min, max); } else startV.current = valueRef.current; },
+    onPanResponderMove: (_, g) => { const raw = startV.current + (gz(g.dx) / wRef.current) * (max - min); onChangeRef.current(clamp(Math.round(raw / step) * step, min, max)); },
   })).current;
   const valueRef = useRef(value); valueRef.current = value; const wRef = useRef(w); wRef.current = w; const onChangeRef = useRef(onChange); onChangeRef.current = onChange;
   return (

@@ -101,11 +101,18 @@ function webVideoCss() {
 function WebOnceVideo({ src, w, h, bg }: { src: string; w: number; h: number; bg: string }) {
   webVideoCss();
   const ref = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => { const v = ref.current; if (!v) return; v.muted = true; v.play()?.catch(() => {}); }, [src]);
+  useEffect(() => {
+    const v = ref.current; if (!v) return; v.muted = true;
+    const tryPlay = () => { if (v.paused && !v.ended) v.play()?.catch(() => {}); };
+    tryPlay();
+    // 저전력 모드 등으로 자동 재생이 막히면, 화면을 처음 만질 때 한 번 더 재생해요 (한 번만)
+    document.addEventListener('pointerdown', tryPlay, { once: true, capture: true });
+    return () => document.removeEventListener('pointerdown', tryPlay, { capture: true } as any);
+  }, [src]);
   return (
     <View pointerEvents="none" style={{ width: w, height: h, backgroundColor: bg }}>
       {React.createElement('video', {
-        ref, src, className: 'ob', autoPlay: true, muted: true, playsInline: true, 'webkit-playsinline': 'true', preload: 'auto', disablePictureInPicture: true, controls: false, loop: false,
+        ref, src, poster: src.replace(/\.mp4$/, '.jpg'), className: 'ob', autoPlay: true, muted: true, playsInline: true, 'webkit-playsinline': 'true', preload: 'auto', disablePictureInPicture: true, controls: false, loop: false,
         style: { width: w, height: h, objectFit: 'cover', backgroundColor: bg, display: 'block', pointerEvents: 'none' },
       })}
     </View>

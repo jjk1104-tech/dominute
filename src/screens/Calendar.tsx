@@ -14,7 +14,7 @@ import type { Risk, ScheduleEvent } from '../data/types';
 import { addDays, daysInMonth, dateOf, dotDate, firstWeekday, info, MONTH_EN, pad, timeOf, WD, ymd } from '../lib/time';
 import { fmtH, riskByDate, toHours } from '../lib/chain';
 import { Pill, Screen, TopBar, usePinTop } from '../components/ui';
-import { urlFlag } from '../lib/screen';
+import { gz, urlFlag } from '../lib/screen';
 
 const F = {
   suitL: fonts.light, suit: fonts.regular, suitM: fonts.medium, suitSB: fonts.semibold, suitB: fonts.bold,
@@ -79,7 +79,7 @@ function Dial({ onClose, onPick }: { onClose: () => void; onPick: (m: CalMode) =
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
     onPanResponderGrant: () => { anim.stopAnimation(); base.current = pRef.current; },
-    onPanResponderMove: (_, g) => { anim.setValue(clamp(base.current - g.dy / 90, -0.4, 3.4)); tilt.setValue(clamp(g.vy * 16, -16, 16)); },
+    onPanResponderMove: (_, g) => { anim.setValue(clamp(base.current - gz(g.dy) / 90, -0.4, 3.4)); tilt.setValue(clamp(gz(g.vy) * 16, -16, 16)); },
     onPanResponderRelease: () => {
       const to = clamp(Math.round(pRef.current), 0, 3);
       Animated.parallel([
@@ -434,7 +434,7 @@ function YearView({ y, setY, onPick, onThisMonth }: { y: number; setY: (y: numbe
   const t = info(today);
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 30 && Math.abs(g.dy) > Math.abs(g.dx) * 2,
-    onPanResponderRelease: (_, g) => { if (g.dy < -60) setYRef.current(yRef.current + 1); else if (g.dy > 60) setYRef.current(yRef.current - 1); },
+    onPanResponderRelease: (_, g) => { if (gz(g.dy) < -60) setYRef.current(yRef.current + 1); else if (gz(g.dy) > 60) setYRef.current(yRef.current - 1); },
   })).current;
   const yRef = useRef(y); yRef.current = y; const setYRef = useRef(setY); setYRef.current = setY;
   return (

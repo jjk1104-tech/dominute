@@ -1,5 +1,6 @@
 // B 시간표 가져오기: 방법 고르기 → 텍스트 붙여넣기/직접 입력 → 읽는 중(스캔) → 결과 → 등록 완료
 import React, { useEffect, useRef, useState } from 'react';
+import { gz } from '../lib/screen';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Button, Card, Divider, Hero, Pill, Screen, Sheet, TextLink, TopBar, FieldLabel } from '../components/ui';
@@ -251,8 +252,8 @@ function SwipeRow({ children, onDelete }: { children: React.ReactNode; onDelete:
   const p = useRef(new Animated.Value(0)).current; const open = useRef(false);
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderMove: (_, g) => p.setValue(Math.max(0, Math.min(1, (open.current ? 1 : 0) - g.dx / 76))),
-    onPanResponderRelease: (_, g) => { const v = (open.current ? 1 : 0) - g.dx / 76; const to = v > 0.5 ? 1 : 0; open.current = to === 1; Animated.spring(p, { toValue: to, useNativeDriver: false, friction: 8 }).start(); },
+    onPanResponderMove: (_, g) => p.setValue(Math.max(0, Math.min(1, (open.current ? 1 : 0) - gz(g.dx) / 76))),
+    onPanResponderRelease: (_, g) => { const v = (open.current ? 1 : 0) - gz(g.dx) / 76; const to = v > 0.5 ? 1 : 0; open.current = to === 1; Animated.spring(p, { toValue: to, useNativeDriver: false, friction: 8 }).start(); },
   })).current;
   return (
     <Animated.View {...pan.panHandlers} style={{ overflow: 'hidden', marginHorizontal: -8, paddingHorizontal: 8, backgroundColor: p.interpolate({ inputRange: [0, 1], outputRange: ['rgba(246,246,248,0)', 'rgba(246,246,248,1)'] }) }}>

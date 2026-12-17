@@ -1,7 +1,7 @@
 // Do.minute plan 오프라인용 서비스 워커
 // 화면(html)은 인터넷이 되면 항상 새로 받아오고(업데이트 바로 반영), 안 되면 저장해 둔 걸 보여줘요.
 // 글꼴·그림·영상·스크립트는 한 번 받으면 저장해 두고 다시 써요.
-const CACHE = 'dominute-v2';
+const CACHE = 'dominute-v3';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

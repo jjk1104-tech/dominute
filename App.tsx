@@ -1,7 +1,7 @@
 // 앱 시작점: 폰트 불러오기 → 화면 고르기 (웹에서는 폰 모양 틀 안에 보여줘요)
 import React from 'react';
 import { Inter_300Light, Inter_400Regular, Inter_500Medium } from '@expo-google-fonts/inter';
-import { FrameSize } from './src/lib/screen';
+import { FrameSize, frameZoom } from './src/lib/screen';
 import { ActivityIndicator, Platform, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -75,22 +75,21 @@ const PHONE_W = 393, PHONE_H = 852, BEZEL = 10;
 // (아이폰 홈 화면 앱은 창 높이 값이 실제 보이는 높이와 달라서, 화면에 고정한 상자의 실제 크기를 써요)
 function PhoneFill({ children }: { children: React.ReactNode }) {
   const [box, setBox] = React.useState<{ w: number; h: number } | null>(null);
-  let inner: React.ReactNode = null;
-  if (box) {
-    const { w, h } = box;
-    const tall = h / w >= PHONE_H / PHONE_W - 0.01;
-    const sc = tall ? w / PHONE_W : Math.min(w / PHONE_W, h / PHONE_H);
-    const fh = tall ? h / sc : PHONE_H;
-    inner = (
-      <View style={{ position: 'absolute', left: (w - PHONE_W * sc) / 2, top: tall ? 0 : (h - PHONE_H * sc) / 2, width: PHONE_W, height: fh, transform: [{ scale: sc }], transformOrigin: '0 0', overflow: 'hidden', backgroundColor: '#fff' } as any}>
-        <FrameSize.Provider value={{ width: PHONE_W, height: fh }}>{children}</FrameSize.Provider>
-      </View>
-    );
-  }
+  const zoomRef = React.useRef<any>(null);
+  const sc = box ? (box.h / box.w >= PHONE_H / PHONE_W - 0.01 ? box.w / PHONE_W : Math.min(box.w / PHONE_W, box.h / PHONE_H)) : 1;
+  const tall = box ? box.h / box.w >= PHONE_H / PHONE_W - 0.01 : true;
+  const fh = box && tall ? box.h / sc : PHONE_H;
+  // transform: scale 대신 CSS zoom 으로 키워요.
+  // transform 은 그림만 키워서 아이폰에서 영상이 안 그려지거나 터치 위치가 어긋나는 문제가 있었어요. zoom 은 실제 크기로 다시 배치해요.
+  React.useLayoutEffect(() => { const el = zoomRef.current as HTMLElement | null; if (el && el.style) (el.style as any).zoom = String(sc); frameZoom.z = sc; }, [sc, box]);
   return (
     <View onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || box.w !== w || box.h !== h) setBox({ w, h }); }}
-      style={{ position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff', overflow: 'hidden' } as any}>
-      {inner}
+      style={{ position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: tall ? 'flex-start' : 'center' } as any}>
+      {box ? (
+        <View ref={zoomRef} style={{ width: PHONE_W, height: fh, overflow: 'hidden', backgroundColor: '#fff' }}>
+          <FrameSize.Provider value={{ width: PHONE_W, height: fh }}>{children}</FrameSize.Provider>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -130,6 +129,14 @@ function setupInstallableWeb() {
   add('meta', { name: 'theme-color', content: '#FFFFFF' });
   add('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' });
   document.title = 'Do.minute plan';
+  // 두 번 톡 확대 · 두 손가락 확대를 막아요 (아이폰은 user-scalable=no 를 무시해서 화면이 커지고 터치가 어긋났어요)
+  const css = document.createElement('style');
+  css.textContent = 'html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}';
+  document.head.appendChild(css);
+  const stop = (e: Event) => e.preventDefault();
+  document.addEventListener('gesturestart', stop, { passive: false } as any);
+  document.addEventListener('gesturechange', stop, { passive: false } as any);
+  document.addEventListener('touchmove', (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register(B + 'sw.js', { scope: B }).catch(() => {});
 }
 setupInstallableWeb();

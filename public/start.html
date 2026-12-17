@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Do.minute plan — 지금 써보기</title>
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css">
+<style>
+:root{--k:#111;--w:#fff;--m:#0BD4C0;--p:#FF2EA6;--b:#3157FF;--g:#8C8C94;--lg:#F4F4F6;--l:#DCDCE2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:SUIT,"Apple SD Gothic Neo",system-ui,sans-serif;background:var(--k);color:var(--w);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.hero{position:relative;padding:72px 24px 56px;text-align:center}
+.glow{position:absolute;left:50%;top:40px;width:420px;height:320px;transform:translateX(-50%);background:var(--m);opacity:.22;filter:blur(110px);border-radius:50%}
+.dom{position:relative;display:flex;gap:14px;justify-content:center;margin-bottom:40px}
+.dom i{display:block;width:46px;height:86px;border-radius:10px;position:relative;overflow:hidden;animation:tip .7s cubic-bezier(.3,0,.2,1) both}
+.dom i:nth-child(1){background:linear-gradient(var(--p) 50%,var(--b) 50%);animation-delay:.1s}
+.dom i:nth-child(2){background:linear-gradient(var(--b) 50%,var(--p) 50%);animation-delay:.25s}
+.dom i:nth-child(3){background:linear-gradient(var(--w) 50%,#000 50%);animation-delay:.4s}
+.dom i:nth-child(4){background:linear-gradient(var(--m) 50%,#000 50%);animation-delay:.55s}
+.dom i::after{content:"";position:absolute;left:13px;width:20px;height:20px;border-radius:50%;top:12px;background:rgba(0,0,0,.18)}
+@keyframes tip{0%{transform:translateY(-30px) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.logo{position:relative;font-size:40px;font-weight:800;letter-spacing:-.02em}
+.logo span{font-weight:300}
+.tag{position:relative;margin-top:14px;font-size:13px;letter-spacing:.22em;font-weight:600}
+.tag2{position:relative;margin-top:8px;color:var(--g);font-size:14px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 80px}
+.label{color:var(--m);font-size:12px;font-weight:600;letter-spacing:.14em;margin:8px 4px 14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:20px;transition:transform .15s}
+.card:active{transform:scale(.98)}
+.card.demo{background:var(--b)}
+.card.app{background:var(--w);color:var(--k)}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.card h2{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.card p{margin-top:8px;font-size:15px;opacity:.75;line-height:1.5}
+.qr{width:132px;height:132px;flex:none;background:#fff;border-radius:18px;padding:14px}
+.qr svg{width:100%;height:100%;display:block}
+.btn{display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;font-size:17px;font-weight:700}
+.demo .btn{background:var(--w);color:var(--k)}
+.app .btn{background:var(--k);color:var(--w)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18)}
+.app .chip{background:var(--lg)}
+.install{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:#1C1C1E;border-radius:24px;padding:24px}
+.box h3{font-size:18px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--m)}
+.box ol{list-style:none;counter-reset:s}
+.box li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;color:#D8D8DC;padding:8px 0;border-top:1px solid #2A2A2E}
+.box li:first-child{border-top:0}
+.box li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:#2E2E32;color:var(--w);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.box b{color:var(--w)}
+.note{margin-top:16px;color:var(--g);font-size:13px;line-height:1.6;padding:0 4px}
+.note code{color:var(--w);background:#2A2A2E;border-radius:6px;padding:1px 6px;font-family:inherit}
+footer{text-align:center;color:#55555b;font-size:12px;padding:0 0 40px;letter-spacing:.14em}
+@media (max-width:720px){
+ .cards,.install{grid-template-columns:1fr}
+ .qr{display:none}
+ .hero{padding-top:56px}
+ .logo{font-size:34px}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="glow"></div>
+  <div class="dom"><i></i><i></i><i></i><i></i></div>
+  <div class="logo">Do.minute <span>plan</span></div>
+  <div class="tag">EVERY CHOICE CONNECTS.</div>
+  <div class="tag2">발표를 들으면서 직접 눌러보세요</div>
+</header>
+<main class="wrap">
+  <div class="label">TRY IT NOW</div>
+  <section class="cards">
+    <a class="card demo" href="./?demo">
+      <div class="top">
+        <div><span class="chip">샘플 일정 포함</span><h2 style="margin-top:14px">데모</h2><p>바로 연쇄 경고와 대안을 볼 수 있어요.<br>저장되지 않아요.</p></div>
+        <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path class="qrline" stroke="#111" d="M0 0.5h7m5 0h1m2 0h2m1 0h1m2 0h1m2 0h1m1 0h7m-33 1h1m5 0h1m2 0h1m3 0h2m1 0h3m3 0h1m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h2m1 0h3m3 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h2m3 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m3 0h2m1 0h3m1 0h2m2 0h1m4 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h2m2 0h1m2 0h1m1 0h2m1 0h1m5 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m1 0h6m2 0h1m1 0h1m2 0h2m-24 1h2m3 0h1m2 0h1m2 0h1m1 0h1m1 0h1m3 0h1m1 0h1m3 0h2m1 0h1m-30 1h6m2 0h2m1 0h2m1 0h1m4 0h1m2 0h2m2 0h1m2 0h1m1 0h2m-33 1h2m3 0h2m2 0h3m2 0h8m1 0h1m5 0h2m1 0h1m-28 1h1m3 0h1m2 0h2m1 0h2m8 0h5m-29 1h1m1 0h2m1 0h1m2 0h10m1 0h1m2 0h2m1 0h2m3 0h1m-32 1h2m3 0h1m1 0h1m1 0h3m7 0h2m2 0h2m1 0h1m2 0h1m1 0h2m-32 1h1m1 0h1m1 0h8m1 0h3m1 0h2m1 0h1m1 0h1m6 0h1m1 0h1m-31 1h3m3 0h1m1 0h1m3 0h2m1 0h2m1 0h1m4 0h5m-29 1h1m1 0h1m1 0h5m1 0h1m3 0h1m1 0h1m1 0h2m1 0h1m3 0h2m1 0h1m1 0h1m-32 1h1m1 0h1m1 0h1m3 0h1m2 0h1m1 0h2m1 0h1m2 0h2m2 0h1m2 0h1m2 0h1m2 0h1m-29 1h5m2 0h1m2 0h6m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-32 1h1m1 0h2m3 0h1m2 0h4m1 0h4m2 0h2m4 0h2m-30 1h3m2 0h4m2 0h1m1 0h4m2 0h2m1 0h1m1 0h1m1 0h2m4 0h1m-24 1h1m3 0h1m3 0h1m1 0h3m1 0h2m1 0h2m4 0h1m-33 1h3m3 0h2m1 0h1m2 0h1m1 0h1m1 0h1m1 0h4m1 0h1m1 0h1m2 0h2m2 0h1m-31 1h1m1 0h1m7 0h1m1 0h2m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m-32 1h2m1 0h4m1 0h2m3 0h2m3 0h3m3 0h6m-22 1h1m1 0h1m1 0h2m2 0h1m1 0h5m1 0h1m3 0h1m2 0h2m-33 1h7m2 0h2m2 0h1m3 0h1m1 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m3 0h1m2 0h2m1 0h1m3 0h1m1 0h3m3 0h2m1 0h1m-32 1h1m1 0h3m1 0h1m3 0h4m1 0h1m1 0h4m1 0h7m2 0h1m-32 1h1m1 0h3m1 0h1m2 0h1m3 0h1m1 0h1m1 0h4m1 0h1m1 0h2m1 0h4m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h4m3 0h5m1 0h1m1 0h1m1 0h1m1 0h3m1 0h2m-33 1h1m5 0h1m1 0h1m2 0h1m1 0h8m3 0h6m-30 1h7m4 0h1m3 0h1m1 0h2m1 0h1m3 0h1m2 0h3m2 0h1"/></svg></div>
+      </div>
+      <span class="btn">데모 열기</span>
+    </a>
+    <a class="card app" href="./">
+      <div class="top">
+        <div><span class="chip">홈 화면 설치</span><h2 style="margin-top:14px">웹앱</h2><p>내 일정으로 직접 써보는 실제 버전.<br>이 기기에 저장돼요.</p></div>
+        <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path class="qrline" stroke="#111" d="M0 0.5h7m2 0h3m1 0h1m4 0h1m3 0h7m-29 1h1m5 0h1m1 0h2m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m2 0h1m1 0h3m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m4 0h1m2 0h1m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h4m1 0h1m1 0h1m5 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m2 0h2m5 0h3m-21 1h1m5 0h1m1 0h2m1 0h4m2 0h1m1 0h1m1 0h2m2 0h3m-28 1h3m4 0h2m5 0h2m1 0h5m2 0h1m1 0h2m-27 1h2m2 0h3m1 0h4m1 0h3m1 0h1m2 0h1m1 0h2m-24 1h3m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h2m-26 1h2m1 0h4m4 0h1m2 0h1m1 0h1m3 0h3m5 0h1m-29 1h3m1 0h2m1 0h1m2 0h1m2 0h1m1 0h2m2 0h4m1 0h1m2 0h2m-29 1h1m2 0h2m1 0h1m3 0h1m1 0h5m3 0h2m1 0h1m1 0h2m-27 1h1m1 0h1m1 0h1m3 0h2m1 0h1m3 0h1m3 0h2m1 0h1m3 0h1m1 0h1m-28 1h1m1 0h1m1 0h5m1 0h2m4 0h1m3 0h1m3 0h2m-27 1h4m1 0h1m1 0h1m1 0h2m4 0h2m1 0h7m1 0h3m-29 1h2m1 0h2m1 0h2m5 0h4m1 0h2m2 0h2m1 0h1m2 0h1m-29 1h1m1 0h1m2 0h1m1 0h1m1 0h3m4 0h1m1 0h1m1 0h1m-21 1h1m2 0h1m2 0h5m1 0h1m2 0h1m1 0h2m1 0h5m1 0h3m-21 1h2m2 0h4m1 0h2m1 0h1m3 0h2m-26 1h7m3 0h8m1 0h2m1 0h1m1 0h3m-27 1h1m5 0h1m2 0h2m2 0h1m1 0h2m1 0h3m3 0h1m-25 1h1m1 0h3m1 0h1m5 0h2m2 0h1m2 0h7m1 0h1m-28 1h1m1 0h3m1 0h1m2 0h4m2 0h1m1 0h2m6 0h2m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h2m3 0h2m1 0h2m1 0h7m-28 1h1m5 0h1m2 0h1m1 0h1m2 0h2m3 0h1m1 0h1m3 0h2m1 0h1m-29 1h7m1 0h1m4 0h1m3 0h1m1 0h1m6 0h1"/></svg></div>
+      </div>
+      <span class="btn">웹앱 열기</span>
+    </a>
+  </section>
+
+  <div class="label" style="margin-top:48px">INSTALL</div>
+  <section class="install" style="margin-top:0">
+    <div class="box">
+      <h3><span class="dot"></span>iPhone · Safari</h3>
+      <ol>
+        <li><span>Safari에서 <b>웹앱 열기</b>를 눌러요</span></li>
+        <li><span>아래 <b>공유</b> 버튼을 눌러요</span></li>
+        <li><span><b>홈 화면에 추가</b>를 골라요</span></li>
+        <li><span>홈 화면의 아이콘으로 실행해요</span></li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3><span class="dot" style="background:var(--p)"></span>Android · Chrome</h3>
+      <ol>
+        <li><span>Chrome에서 <b>웹앱 열기</b>를 눌러요</span></li>
+        <li><span>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</span></li>
+        <li><span><b>홈 화면에 추가</b>를 골라요 또는 <b>앱 설치</b></span></li>
+        <li><span>홈 화면의 아이콘으로 실행해요</span></li>
+      </ol>
+    </div>
+  </section>
+  <p class="note">온보딩을 다시 보고 싶다면 주소 끝에 <code>?onboarding</code>을 붙여 열어 주세요.</p>
+</main>
+<footer>DO.MINUTE PLAN · 2026</footer>
+</body>
+</html>
