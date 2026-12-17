@@ -70,23 +70,35 @@ function Shell() {
 
 // 웹(발표용): 넓은 화면에서는 393×852 폰 틀 안에 앱을 보여줘요
 const PHONE_W = 393, PHONE_H = 852, BEZEL = 10;
-function PhoneFrame({ children }: { children: React.ReactNode }) {
-  const { width, height } = useWindowDimensions();
-  if (Platform.OS !== 'web') return <>{children}</>;
-  if (width < 600) {
-    // 폰(브라우저·홈 화면 앱): 폭을 피그마 393에 맞춰 키우고, 화면이 피그마보다 길면 그만큼 아래로 늘려서 꽉 채워요.
-    // 화면이 더 짧으면(주소창·작은 폰) 393×852 전체가 보이도록 줄여요.
-    const tall = height / width >= PHONE_H / PHONE_W - 0.01;
-    const sc = tall ? width / PHONE_W : Math.min(width / PHONE_W, height / PHONE_H);
-    const fh = tall ? height / sc : PHONE_H;
-    return (
-      <View style={{ flex: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <View style={{ width: PHONE_W, height: fh, transform: [{ scale: sc }], overflow: 'hidden', backgroundColor: '#fff' }}>
-          <FrameSize.Provider value={{ width: PHONE_W, height: fh }}>{children}</FrameSize.Provider>
-        </View>
+// 폰(브라우저·홈 화면 앱): 실제로 보이는 화면 크기를 직접 재서 채워요.
+// 폭을 피그마 393에 맞춰 키우고, 화면이 피그마보다 길면 그만큼 아래로 늘려요. 더 짧으면 393×852 전체가 보이도록 줄여요.
+// (아이폰 홈 화면 앱은 창 높이 값이 실제 보이는 높이와 달라서, 화면에 고정한 상자의 실제 크기를 써요)
+function PhoneFill({ children }: { children: React.ReactNode }) {
+  const [box, setBox] = React.useState<{ w: number; h: number } | null>(null);
+  let inner: React.ReactNode = null;
+  if (box) {
+    const { w, h } = box;
+    const tall = h / w >= PHONE_H / PHONE_W - 0.01;
+    const sc = tall ? w / PHONE_W : Math.min(w / PHONE_W, h / PHONE_H);
+    const fh = tall ? h / sc : PHONE_H;
+    inner = (
+      <View style={{ position: 'absolute', left: (w - PHONE_W * sc) / 2, top: tall ? 0 : (h - PHONE_H * sc) / 2, width: PHONE_W, height: fh, transform: [{ scale: sc }], transformOrigin: '0 0', overflow: 'hidden', backgroundColor: '#fff' } as any}>
+        <FrameSize.Provider value={{ width: PHONE_W, height: fh }}>{children}</FrameSize.Provider>
       </View>
     );
   }
+  return (
+    <View onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || box.w !== w || box.h !== h) setBox({ w, h }); }}
+      style={{ position: 'fixed', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff', overflow: 'hidden' } as any}>
+      {inner}
+    </View>
+  );
+}
+
+function PhoneFrame({ children }: { children: React.ReactNode }) {
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  if (width < 600) return <PhoneFill>{children}</PhoneFill>;
   // 안쪽 화면은 항상 아이폰 크기(393×852) 그대로 두고, 창이 작으면 틀 전체를 같은 비율로 줄여요
   const outerW = PHONE_W + BEZEL * 2, outerH = PHONE_H + BEZEL * 2;
   const scale = Math.min(1, (height - 32) / outerH, (width - 32) / outerW);
