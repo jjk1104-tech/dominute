@@ -131,7 +131,7 @@ function setupInstallableWeb() {
   document.title = 'Do.minute plan';
   // 두 번 톡 확대 · 두 손가락 확대를 막아요 (아이폰은 user-scalable=no 를 무시해서 화면이 커지고 터치가 어긋났어요)
   const css = document.createElement('style');
-  css.textContent = 'html,body,#root{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;margin:0}html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}';
+  css.textContent = 'html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}';
   document.head.appendChild(css);
   const stop = (e: Event) => e.preventDefault();
   document.addEventListener('gesturestart', stop, { passive: false } as any);
