@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { DominoArt, DominoType } from '../components/Domino';
 import { Logo } from '../components/icons';
-import { Button, useTopInset } from '../components/ui';
+import { Button, useTap, useTopInset } from '../components/ui';
 import { colors, fonts, type } from '../theme';
 import { useApp } from '../state/AppState';
 import { onboardingPages, Media } from '../data/media';
@@ -42,7 +42,7 @@ export function SplashScreen() {
   const go = () => reset(onboarded && !urlFlag('onboarding') ? { name: 'calendar' } : { name: 'onboarding' });
   const H = (BASE * 103.412) / 55.0065;
   return (
-    <Pressable style={{ flex: 1, backgroundColor: colors.black, overflow: 'hidden' }} onPress={done && ready ? go : undefined} accessibilityLabel="화면을 눌러 시작">
+    <Pressable style={{ flex: 1, backgroundColor: colors.black, overflow: 'hidden' }} onPress={done && ready ? go : undefined} {...useTap(done && ready ? go : undefined)} accessibilityLabel="화면을 눌러 시작">
       {/* SP-06 민트 빛 (가운데 197,340) */}
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 197 - 150, top: 340 - 150, opacity: I([0, 0, 0, 0, 0, 0, 0, 1]) }}>
         <Svg width={300} height={300}><Defs><RadialGradient id="spGlow2" cx="150" cy="150" r="150" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor="#0BD4C0" stopOpacity={0.35} /><Stop offset="0.6" stopColor="#0BD4C0" stopOpacity={0.12} /><Stop offset="1" stopColor="#0BD4C0" stopOpacity={0} /></RadialGradient></Defs><Circle cx={150} cy={150} r={150} fill="url(#spGlow2)" /></Svg>
@@ -131,7 +131,7 @@ export function OnboardingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: p.bg, overflow: 'hidden' }}>
       <MediaView key={i} media={p.media} bg={p.bg} dy={top - 59} />
-      <Pressable onPress={finishOnboarding} style={[st.skip, { top: 74, backgroundColor: white ? 'rgba(255,255,255,0.25)' : 'rgba(11,212,192,0.35)' }]}>
+      <Pressable onPress={finishOnboarding} {...useTap(finishOnboarding)} style={[st.skip, { top: 74, backgroundColor: white ? 'rgba(255,255,255,0.25)' : 'rgba(11,212,192,0.35)' }]}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: p.fg }}>건너뛰기</Text>
       </Pressable>
       <View style={{ position: 'absolute', left: 24, right: 24, bottom: 34 }}>

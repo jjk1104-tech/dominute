@@ -86,12 +86,31 @@ export const Section = ({ title, children, style }: { title: string; children: R
 
 type BtnKind = 'primary' | 'mint' | 'secondary' | 'ghost';
 // 피그마 Frame 52: 검정 337×55, 민트 안쪽 빛, 글자 에스코어드림 Medium 15
+
+// 아이폰 사파리·홈 화면 앱: 톡 했을 때 브라우저가 클릭을 안 보내는 경우가 있어서,
+// 손가락을 뗀 순간(움직임 10px 이내)에 바로 실행하고 뒤따르는 클릭은 막아요. 마우스는 원래대로 클릭으로 동작해요.
+export function useTap(onPress?: () => void, disabled?: boolean) {
+  const start = useRef<{ x: number; y: number; t: number } | null>(null);
+  const fn = useRef(onPress); fn.current = onPress;
+  if (Platform.OS !== 'web') return {};
+  return {
+    onTouchStart: (e: any) => { const t = e.nativeEvent.touches?.[0] ?? e.nativeEvent; start.current = { x: t.clientX ?? t.pageX, y: t.clientY ?? t.pageY, t: Date.now() }; },
+    onTouchEnd: (e: any) => {
+      const s = start.current; start.current = null; if (!s || disabled || !fn.current) return;
+      const t = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent; const x = t.clientX ?? t.pageX, y = t.clientY ?? t.pageY;
+      if (Math.hypot(x - s.x, y - s.y) > 10 || Date.now() - s.t > 1200) return;
+      if (e.cancelable !== false) e.preventDefault?.();
+      fn.current();
+    },
+    onTouchCancel: () => { start.current = null; },
+  } as any;
+}
 export function Button({ label, onPress, kind = 'primary', disabled, style, right }: { label: string; onPress?: () => void; kind?: BtnKind; disabled?: boolean; style?: ViewStyle; right?: React.ReactNode }) {
   const bg = { primary: '#000000', mint: colors.mint, secondary: '#FBFBFB', ghost: 'transparent' }[kind];
   const fg = { primary: colors.white, mint: '#111', secondary: '#111', ghost: '#111' }[kind];
   const bs = kind === 'primary' ? SH.chipOn : kind === 'ghost' ? undefined : SH.chip;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [st.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 0 : 1, borderColor: kind === 'primary' ? 'rgba(168,255,246,0.1)' : 'rgba(17,17,17,0.07)' }, bs ? ({ boxShadow: bs } as any) : null, style]}>
+    <Pressable onPress={onPress} disabled={disabled} {...useTap(onPress, disabled)} style={({ pressed }) => [st.btn, { backgroundColor: bg, opacity: disabled ? 0.35 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 0 : 1, borderColor: kind === 'primary' ? 'rgba(168,255,246,0.1)' : 'rgba(17,17,17,0.07)' }, bs ? ({ boxShadow: bs } as any) : null, style]}>
       <Text style={{ fontFamily: fonts.title, fontSize: 15, color: fg }}>{label}</Text>
       {right}
     </Pressable>
@@ -99,12 +118,12 @@ export function Button({ label, onPress, kind = 'primary', disabled, style, righ
 }
 // 분홍 밑줄 글자 링크 (직접 조정할게요 · 되돌리기 · 왜 부족한가요?)
 export function TextLink({ label, onPress, color = colors.magenta, style }: { label: string; onPress: () => void; color?: string; style?: ViewStyle }) {
-  return <Pressable onPress={onPress} hitSlop={8} style={[{ alignSelf: 'center', paddingVertical: 6 }, style]}><Text style={{ fontFamily: fonts.regular, fontSize: 14, color, textDecorationLine: 'underline' }}>{label}</Text></Pressable>;
+  return <Pressable onPress={onPress} hitSlop={8} {...useTap(onPress)} style={[{ alignSelf: 'center', paddingVertical: 6 }, style]}><Text style={{ fontFamily: fonts.regular, fontSize: 14, color, textDecorationLine: 'underline' }}>{label}</Text></Pressable>;
 }
 // 피그마 칩: 높이 29, r14.5, SUIT Medium 14 / 선택 = 검정 + 민트 글자 + 민트 안쪽 빛
 export function Pill({ label, selected, onPress, style, small }: { label: string; selected?: boolean; onPress?: () => void; style?: ViewStyle; small?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={[st.pill, small && { height: 25, paddingHorizontal: 10 }, selected ? { backgroundColor: '#111111', borderColor: 'rgba(168,255,246,0.1)' } : { backgroundColor: '#FBFBFB' }, { boxShadow: selected ? SH.chipOn : SH.chip } as any, style]}>
+    <Pressable onPress={onPress} {...useTap(onPress)} style={[st.pill, small && { height: 25, paddingHorizontal: 10 }, selected ? { backgroundColor: '#111111', borderColor: 'rgba(168,255,246,0.1)' } : { backgroundColor: '#FBFBFB' }, { boxShadow: selected ? SH.chipOn : SH.chip } as any, style]}>
       <Text style={{ fontFamily: fonts.medium, fontSize: small ? 12 : 14, color: selected ? colors.mint : '#000' }}>{label}</Text>
     </Pressable>
   );
