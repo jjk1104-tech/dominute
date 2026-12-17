@@ -1,13 +1,13 @@
 // A 시작: 스플래시(도미노 연쇄 → 로고 → 메인) · 온보딩 3장
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useScreenSize } from '../lib/screen';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { DominoArt, DominoType } from '../components/Domino';
 import { Logo } from '../components/icons';
-import { Button } from '../components/ui';
+import { Button, useTopInset } from '../components/ui';
 import { colors, fonts, type } from '../theme';
 import { useApp } from '../state/AppState';
 import { onboardingPages, Media } from '../data/media';
@@ -66,12 +66,29 @@ export function SplashScreen() {
 }
 
 // ───────── 온보딩 ─────────
-function MediaView({ media, bg }: { media: Media; bg: string }) {
-  const { width } = useScreenSize(); const size = Math.min(width, 393);
-  if (media.type === 'video') return <OnceVideo source={media.source} size={size} bg={bg} />;
-  return <Image source={media.source} style={{ width: size, height: size }} resizeMode="contain" />;
+// 피그마 R-02~04: 영상 위에 배경색 선형 그라디언트 박스를 붙여 가장자리를 녹였어요 (박스 위치·두께 그대로)
+function MediaView({ media, bg, dy }: { media: Media; bg: string; dy: number }) {
+  const { x, y, w, h } = media.box; const f = media.fade;
+  const body = media.type === 'video' ? <OnceVideo source={media.source} w={w} h={h} bg={bg} /> : <Image source={media.source} style={{ width: w, height: h }} resizeMode="cover" />;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y + dy, width: w, height: h }}>
+      {body}
+      <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <LinearGradient id="fT" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={bg} stopOpacity={1} /><Stop offset="1" stopColor={bg} stopOpacity={0} /></LinearGradient>
+          <LinearGradient id="fB" x1="0" y1="1" x2="0" y2="0"><Stop offset="0" stopColor={bg} stopOpacity={1} /><Stop offset="1" stopColor={bg} stopOpacity={0} /></LinearGradient>
+          <LinearGradient id="fL" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={bg} stopOpacity={1} /><Stop offset="1" stopColor={bg} stopOpacity={0} /></LinearGradient>
+          <LinearGradient id="fR" x1="1" y1="0" x2="0" y2="0"><Stop offset="0" stopColor={bg} stopOpacity={1} /><Stop offset="1" stopColor={bg} stopOpacity={0} /></LinearGradient>
+        </Defs>
+        {f.top ? <Rect x={0} y={0} width={w} height={f.top} fill="url(#fT)" /> : null}
+        {f.bottom ? <Rect x={0} y={h - f.bottom} width={w} height={f.bottom} fill="url(#fB)" /> : null}
+        {f.left ? <Rect x={0} y={0} width={f.left} height={h} fill="url(#fL)" /> : null}
+        {f.right ? <Rect x={w - f.right} y={0} width={f.right} height={h} fill="url(#fR)" /> : null}
+      </Svg>
+    </View>
+  );
 }
-function OnceVideo({ source, size, bg }: { source: number; size: number; bg: string }) {
+function OnceVideo({ source, w, h, bg }: { source: number; w: number; h: number; bg: string }) {
   // 로딩 화면이 아니므로 한 번만 재생하고 마지막 장면에서 멈춰요
   const player = useVideoPlayer(source, p => { p.loop = false; p.muted = true; });
   useEffect(() => {
@@ -81,7 +98,11 @@ function OnceVideo({ source, size, bg }: { source: number; size: number; bg: str
     tryPlay();
     return () => sub.remove();
   }, [player]);
-  return <VideoView player={player} style={{ width: size, height: size * 0.5625, backgroundColor: bg }} contentFit="cover" nativeControls={false} />;
+  return (
+    <View style={{ width: w, height: h, backgroundColor: bg }}>
+      <VideoView player={player} style={{ width: w, height: h, backgroundColor: bg }} contentFit="cover" nativeControls={false} />
+    </View>
+  );
 }
 
 export function OnboardingScreen() {
@@ -89,18 +110,18 @@ export function OnboardingScreen() {
   const { width } = useScreenSize();
   const [i, setI] = useState(0); const p = onboardingPages[i]; const last = i === onboardingPages.length - 1;
   const white = p.fg === '#FFFFFF';
-  // 피그마 R-02/03/04: 미디어 위치 y = 188 / 249 / 152 (상태 표시줄 포함, 화면 맨 위 기준)
-  const mediaTop = [188, 249, 152][i] ?? 188;
+  const top = useTopInset();
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: mediaTop, alignItems: 'center' }}><MediaView key={i} media={p.media} bg={p.bg} /></View>
+    <View style={{ flex: 1, backgroundColor: p.bg, overflow: 'hidden' }}>
+      <MediaView key={i} media={p.media} bg={p.bg} dy={top - 59} />
       <Pressable onPress={finishOnboarding} style={[st.skip, { top: 74, backgroundColor: white ? 'rgba(255,255,255,0.25)' : 'rgba(11,212,192,0.35)' }]}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: p.fg }}>건너뛰기</Text>
       </Pressable>
-      <View style={{ position: 'absolute', left: 28, right: 28, bottom: 34 }}>
+      <View style={{ position: 'absolute', left: 24, right: 24, bottom: 34 }}>
         <Text style={{ fontFamily: fonts.regular, fontSize: 14, letterSpacing: 1.1, color: p.fg, marginBottom: 10 }}>{p.label}</Text>
-        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, lineHeight: 36, color: p.fg, marginBottom: 12 }}>{p.title}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 16, color: p.fg, marginBottom: 30 }}>{p.body}</Text>
+        {/* 피그마 copy(579~684, 105높이) → 42 간격 → 진행 막대(726) → 34 간격 → 버튼(762) */}
+        <Text style={{ fontFamily: fonts.titleRegular, fontSize: 28, lineHeight: 36, color: p.fg, marginBottom: 20 }}>{p.title}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: p.fg, marginBottom: 42 }}>{p.body}</Text>
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 32 }}>
           {onboardingPages.map((_, k) => <View key={k} style={{ width: k === i ? 22 : 10, height: 3, borderRadius: 2, backgroundColor: k === i ? (white ? colors.white : colors.mint) : (white ? 'rgba(255,255,255,0.5)' : 'rgba(17,17,17,0.25)') }} />)}
         </View>
