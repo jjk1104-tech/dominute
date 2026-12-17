@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useScreenSize } from '../lib/screen';
+import { urlFlag, useScreenSize } from '../lib/screen';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { DominoArt, DominoType } from '../components/Domino';
@@ -38,7 +38,8 @@ export function SplashScreen() {
     Animated.sequence(SEG.map((g, i) => Animated.sequence([Animated.delay(g.wait ?? 0), Animated.timing(p, { toValue: i + 1, duration: g.d, easing: g.e, useNativeDriver: false })]))).start(() => setDone(true));
   }, []);
   const I = (arr: number[]) => p.interpolate({ inputRange: IN, outputRange: arr });
-  const go = () => reset(onboarded ? { name: 'calendar' } : { name: 'onboarding' });
+  // 주소에 ?onboarding 을 붙이면 이미 본 뒤에도 온보딩을 다시 보여줘요
+  const go = () => reset(onboarded && !urlFlag('onboarding') ? { name: 'calendar' } : { name: 'onboarding' });
   const H = (BASE * 103.412) / 55.0065;
   return (
     <Pressable style={{ flex: 1, backgroundColor: colors.black, overflow: 'hidden' }} onPress={done && ready ? go : undefined} accessibilityLabel="화면을 눌러 시작">
@@ -69,7 +70,7 @@ export function SplashScreen() {
 // 피그마 R-02~04: 영상 위에 배경색 선형 그라디언트 박스를 붙여 가장자리를 녹였어요 (박스 위치·두께 그대로)
 function MediaView({ media, bg, dy }: { media: Media; bg: string; dy: number }) {
   const { x, y, w, h } = media.box; const f = media.fade;
-  const body = media.type === 'video' ? <OnceVideo source={media.source} w={w} h={h} bg={bg} /> : <Image source={media.source} style={{ width: w, height: h }} resizeMode="cover" />;
+  const body = media.type === 'video' ? <OnceVideo source={media.source} web={media.web} w={w} h={h} bg={bg} /> : <Image source={media.source} style={{ width: w, height: h }} resizeMode="cover" />;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y + dy, width: w, height: h }}>
       {body}
@@ -88,42 +89,44 @@ function MediaView({ media, bg, dy }: { media: Media; bg: string; dy: number }) 
     </View>
   );
 }
-// 아이폰 사파리: 영상에 재생 버튼·컨트롤이 뜨지 않게 숨겨요
-let iosCss = false;
-function hideIosControls() {
-  if (iosCss || typeof document === 'undefined') return; iosCss = true;
+// 웹(아이폰 사파리·홈 화면 앱 포함): 영상 태그를 직접 그려요.
+// 아이폰은 '소리 끔 + 화면 안 재생 + 자동 재생'이 태그에 처음부터 붙어 있어야 컨트롤 없이 저절로 재생돼요.
+let webCss = false;
+function webVideoCss() {
+  if (webCss || typeof document === 'undefined') return; webCss = true;
   const st = document.createElement('style');
-  st.textContent = `video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-panel, video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
-video { pointer-events: none; }`;
+  st.textContent = `video.ob::-webkit-media-controls, video.ob::-webkit-media-controls-start-playback-button, video.ob::-webkit-media-controls-overlay-play-button, video.ob::-webkit-media-controls-panel { display: none !important; -webkit-appearance: none; }`;
   document.head.appendChild(st);
 }
-function OnceVideo({ source, w, h, bg }: { source: number; w: number; h: number; bg: string }) {
+function WebOnceVideo({ src, w, h, bg }: { src: string; w: number; h: number; bg: string }) {
+  webVideoCss();
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => { const v = ref.current; if (!v) return; v.muted = true; v.play()?.catch(() => {}); }, [src]);
+  return (
+    <View pointerEvents="none" style={{ width: w, height: h, backgroundColor: bg }}>
+      {React.createElement('video', {
+        ref, src, className: 'ob', autoPlay: true, muted: true, playsInline: true, 'webkit-playsinline': 'true', preload: 'auto', disablePictureInPicture: true, controls: false, loop: false,
+        style: { width: w, height: h, objectFit: 'cover', backgroundColor: bg, display: 'block', pointerEvents: 'none' },
+      })}
+    </View>
+  );
+}
+function OnceVideo({ source, web, w, h, bg }: { source: number; web?: string; w: number; h: number; bg: string }) {
+  if (Platform.OS === 'web' && web) return <WebOnceVideo src={web} w={w} h={h} bg={bg} />;
+  return <NativeOnceVideo source={source} w={w} h={h} bg={bg} />;
+}
+function NativeOnceVideo({ source, w, h, bg }: { source: number; w: number; h: number; bg: string }) {
   // 로딩 화면이 아니므로 한 번만 재생하고 마지막 장면에서 멈춰요
   const player = useVideoPlayer(source, p => { p.loop = false; p.muted = true; });
-  const box = useRef<any>(null);
   useEffect(() => {
-    // 아이폰은 '소리 끔 + 화면 안에서 재생(playsinline)'이 영상 태그에 직접 붙어 있어야 자동 재생돼요
-    let vid: HTMLVideoElement | null = null;
-    const prep = () => {
-      if (Platform.OS !== 'web' || !box.current?.querySelector) return;
-      hideIosControls();
-      vid = box.current.querySelector('video');
-      if (!vid) return;
-      vid.muted = true; vid.defaultMuted = true; vid.controls = false; vid.autoplay = true; vid.playsInline = true;
-      ['muted', 'playsinline', 'webkit-playsinline', 'autoplay'].forEach(k => vid!.setAttribute(k, ''));
-      vid.removeAttribute('controls'); vid.setAttribute('disablepictureinpicture', ''); vid.setAttribute('preload', 'auto');
-    };
-    const tryPlay = () => { prep(); try { player.play(); } catch {} try { vid?.play()?.catch(() => {}); } catch {} };
+    const tryPlay = () => { try { player.play(); } catch {} };
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') tryPlay(); });
-    tryPlay(); const t = setTimeout(tryPlay, 300);
-    // 저전력 모드 등으로 자동 재생이 막히면 화면을 처음 만질 때 재생해요
-    const onTouch = () => { if (vid && vid.paused && !vid.ended) tryPlay(); };
-    if (Platform.OS === 'web' && typeof document !== 'undefined') { document.addEventListener('touchstart', onTouch, { passive: true }); document.addEventListener('click', onTouch); }
-    return () => { sub.remove(); clearTimeout(t); if (Platform.OS === 'web' && typeof document !== 'undefined') { document.removeEventListener('touchstart', onTouch); document.removeEventListener('click', onTouch); } };
+    tryPlay();
+    return () => sub.remove();
   }, [player]);
   return (
-    <View ref={box} style={{ width: w, height: h, backgroundColor: bg }}>
-      <VideoView player={player} style={{ width: w, height: h, backgroundColor: bg }} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
+    <View style={{ width: w, height: h, backgroundColor: bg }}>
+      <VideoView player={player} style={{ width: w, height: h, backgroundColor: bg }} contentFit="cover" nativeControls={false} />
     </View>
   );
 }
