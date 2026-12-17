@@ -1,6 +1,6 @@
 // A 시작: 스플래시(도미노 연쇄 → 로고 → 메인) · 온보딩 3장
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useScreenSize } from '../lib/screen';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -88,19 +88,42 @@ function MediaView({ media, bg, dy }: { media: Media; bg: string; dy: number }) 
     </View>
   );
 }
+// 아이폰 사파리: 영상에 재생 버튼·컨트롤이 뜨지 않게 숨겨요
+let iosCss = false;
+function hideIosControls() {
+  if (iosCss || typeof document === 'undefined') return; iosCss = true;
+  const st = document.createElement('style');
+  st.textContent = `video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-panel, video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
+video { pointer-events: none; }`;
+  document.head.appendChild(st);
+}
 function OnceVideo({ source, w, h, bg }: { source: number; w: number; h: number; bg: string }) {
   // 로딩 화면이 아니므로 한 번만 재생하고 마지막 장면에서 멈춰요
   const player = useVideoPlayer(source, p => { p.loop = false; p.muted = true; });
+  const box = useRef<any>(null);
   useEffect(() => {
-    // 영상이 준비되면 그때 재생해요 (웹은 준비 전에 play를 부르면 멈춰 있어요)
-    const tryPlay = () => { try { player.play(); } catch {} };
+    // 아이폰은 '소리 끔 + 화면 안에서 재생(playsinline)'이 영상 태그에 직접 붙어 있어야 자동 재생돼요
+    let vid: HTMLVideoElement | null = null;
+    const prep = () => {
+      if (Platform.OS !== 'web' || !box.current?.querySelector) return;
+      hideIosControls();
+      vid = box.current.querySelector('video');
+      if (!vid) return;
+      vid.muted = true; vid.defaultMuted = true; vid.controls = false; vid.autoplay = true; vid.playsInline = true;
+      ['muted', 'playsinline', 'webkit-playsinline', 'autoplay'].forEach(k => vid!.setAttribute(k, ''));
+      vid.removeAttribute('controls'); vid.setAttribute('disablepictureinpicture', ''); vid.setAttribute('preload', 'auto');
+    };
+    const tryPlay = () => { prep(); try { player.play(); } catch {} try { vid?.play()?.catch(() => {}); } catch {} };
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') tryPlay(); });
-    tryPlay();
-    return () => sub.remove();
+    tryPlay(); const t = setTimeout(tryPlay, 300);
+    // 저전력 모드 등으로 자동 재생이 막히면 화면을 처음 만질 때 재생해요
+    const onTouch = () => { if (vid && vid.paused && !vid.ended) tryPlay(); };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') { document.addEventListener('touchstart', onTouch, { passive: true }); document.addEventListener('click', onTouch); }
+    return () => { sub.remove(); clearTimeout(t); if (Platform.OS === 'web' && typeof document !== 'undefined') { document.removeEventListener('touchstart', onTouch); document.removeEventListener('click', onTouch); } };
   }, [player]);
   return (
-    <View style={{ width: w, height: h, backgroundColor: bg }}>
-      <VideoView player={player} style={{ width: w, height: h, backgroundColor: bg }} contentFit="cover" nativeControls={false} />
+    <View ref={box} style={{ width: w, height: h, backgroundColor: bg }}>
+      <VideoView player={player} style={{ width: w, height: h, backgroundColor: bg }} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} />
     </View>
   );
 }
