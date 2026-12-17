@@ -13,7 +13,7 @@ import { CalMode, useApp } from '../state/AppState';
 import type { Risk, ScheduleEvent } from '../data/types';
 import { addDays, daysInMonth, dateOf, dotDate, firstWeekday, info, MONTH_EN, pad, timeOf, WD, ymd } from '../lib/time';
 import { fmtH, riskByDate, toHours } from '../lib/chain';
-import { usePinTop } from '../components/ui';
+import { Pill, Screen, TopBar, usePinTop } from '../components/ui';
 import { urlFlag } from '../lib/screen';
 
 const F = {
@@ -195,7 +195,8 @@ export function CalendarScreen() {
 // 한 달 (219:318)
 function MonthView({ y, m, risks, onPrev, onNext, onPick, selected }: { y: number; m: number; risks: Record<string, Risk>; onPrev: () => void; onNext: () => void; onPick: (d: string) => void; selected?: string }) {
   const [pick, setPick] = useState<null | 'danger' | 'all' | 'tight'>(null);
-  const onStat = (k: 'danger' | 'all' | 'tight') => setPick(pick === k ? null : k);
+  // 교수님 피드백: 아래에 펼치지 않고 따로 '마감 목록' 페이지로 넘어가요
+  const onStat = (k: 'danger' | 'all' | 'tight') => navigate({ name: 'risks', tab: k, ym });
   const { events, statuses: all, today, navigate } = useApp();
   // 아래 위험·마감·빠듯 숫자와 목록은 지금 보고 있는 달의 마감만 세요
   const ym = `${y}-${pad(m)}`;
@@ -676,3 +677,52 @@ const st = StyleSheet.create({
   dayRow: { height: 75, borderRadius: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
   blackBtn: { height: 55, borderRadius: 27.5, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,255,246,0.1)' },
 });
+
+// ───────── 마감 목록 페이지 (위험 · 마감 · 빠듯) — 달력 아래 숫자 카드를 누르면 열려요 ─────────
+// 피그마에 없던 화면이라 기존 UI(머리글 · 알약 탭 · 하루 화면 카드)로 맞췄어요
+export function RiskListScreen({ tab: tab0, ym }: { tab: 'danger' | 'all' | 'tight'; ym: string }) {
+  const { statuses: all, today, navigate, reviewDanger } = useApp();
+  const [tab, setTab] = useState(tab0);
+  const month = all.filter(s => s.task.deadline!.slice(0, 7) === ym).sort((a, b) => toHours(a.task.deadline!) - toHours(b.task.deadline!));
+  const pickOf = (k: typeof tab) => (k === 'all' ? month : month.filter(s => s.risk === k));
+  const list = pickOf(tab);
+  const TITLE = { danger: '위험한 마감', all: '모든 마감', tight: '빠듯한 마감' } as const;
+  const tagOf = (r: string) => (r === 'danger' ? '위험' : r === 'tight' ? '빠듯' : '안정');
+  const EMPTY = { danger: '이번 달은 위험한 마감이 없어요', all: '이번 달은 마감이 없어요', tight: '이번 달은 빠듯한 마감이 없어요' } as const;
+  const CARD = { borderRadius: 20, paddingHorizontal: 20, paddingVertical: 17, borderWidth: 1, borderColor: 'rgba(17,17,17,0.07)', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 3px 6px rgba(0,0,0,0.16)' } as any;
+  return (
+    <Screen scroll>
+      <TopBar />
+      <Text style={{ fontFamily: F.suit, fontSize: 14, lineHeight: 17, letterSpacing: 1.12, color: '#000', marginLeft: 1 }}>DEADLINES</Text>
+      <Text style={{ fontFamily: fonts.title, fontSize: 35, lineHeight: 42, color: '#000', marginTop: 6, marginLeft: -2 }}>{TITLE[tab]}</Text>
+      <Text style={{ fontFamily: fonts.light, fontSize: 14, lineHeight: 17, color: '#000', marginTop: 15 }}>{Number(ym.slice(5, 7))}월 마감 · {list.length}개</Text>
+      <View style={{ flexDirection: 'row', gap: 9, marginTop: 18 }}>
+        {(['danger', 'all', 'tight'] as const).map(k => <Pill key={k} label={`${k === 'danger' ? '위험' : k === 'all' ? '마감' : '빠듯'} ${pickOf(k).length}`} selected={tab === k} onPress={() => setTab(k)} />)}
+      </View>
+      <View style={{ marginTop: 24, gap: 8, marginHorizontal: -4 }}>
+        {list.length ? list.map(s => {
+          const red = s.risk === 'danger'; const fg = red ? '#fff' : '#111';
+          const short = s.needed - s.remaining; const dd = Math.round((toHours(dateOf(s.task.deadline!) + 'T00:00') - toHours(today + 'T00:00')) / 24);
+          return (
+            <Pressable key={s.task.id} onPress={() => navigate({ name: 'detail', id: s.task.id })} style={[CARD, { backgroundColor: red ? colors.magenta : '#FBFBFB' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ width: 52, fontFamily: F.suitM, fontSize: 14, color: fg }}>{dotDate(s.task.deadline!)}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.suit, fontSize: 16, lineHeight: 25, letterSpacing: -0.16, color: fg }}>{s.task.title}</Text>
+                {tab === 'all' ? <Text style={{ fontFamily: F.suitSB, fontSize: 13, color: fg, marginRight: 10, opacity: 0.8 }}>{tagOf(s.risk)}</Text> : null}
+                <Text style={{ fontFamily: F.suitSB, fontSize: 15, letterSpacing: -0.15, color: fg }}>{short > 0.05 ? `−${fmtH(short)}h` : dd <= 0 ? 'D-day' : `D-${dd}`}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, marginLeft: 52 }}>
+                <Text style={{ flex: 1, fontFamily: F.suit, fontSize: 14, lineHeight: 20, color: fg, opacity: 0.85 }}>필요한 시간 {fmtH(s.needed)}h · 쓸 수 있는 시간 {fmtH(Math.max(0, s.remaining))}h</Text>
+              </View>
+              {red ? (
+                <Pressable onPress={() => reviewDanger(s.task.id)} style={{ alignSelf: 'flex-end', marginTop: 10, height: 29, paddingHorizontal: 12, borderRadius: 14.5, backgroundColor: '#FBFBFB', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0px 1px 4px #FFFFFF, 0px 1px 2px rgba(0,0,0,0.04), 0px 6px 16px rgba(0,0,0,0.08)' } as any}>
+                  <Text style={{ fontFamily: F.suitM, fontSize: 14, color: '#111' }}>대안 보기</Text>
+                </Pressable>
+              ) : null}
+            </Pressable>
+          );
+        }) : <Text style={{ fontFamily: fonts.light, fontSize: 14, color: 'rgba(0,0,0,0.5)', marginLeft: 4 }}>{EMPTY[tab]}</Text>}
+      </View>
+    </Screen>
+  );
+}

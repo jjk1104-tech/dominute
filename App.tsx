@@ -12,7 +12,7 @@ import { ToastHost } from './src/components/ui';
 import { PortalProvider } from './src/components/Portal';
 import { OnboardingScreen, SplashScreen } from './src/screens/Start';
 import { TimetableDoneScreen, TimetableShotScreen, TimetableEditScreen, TimetableImportScreen, TimetablePasteScreen, TimetableResultScreen, TimetableScanScreen, TimetableErrorScreen } from './src/screens/Timetable';
-import { CalendarScreen, DayScreen, TodayScreen } from './src/screens/Calendar';
+import { CalendarScreen, DayScreen, TodayScreen, RiskListScreen } from './src/screens/Calendar';
 import { AddEventScreen } from './src/screens/AddEvent';
 import { AdjustScreen, AlternativesScreen, AppliedScreen, CheckingScreen, ReasonScreen, WarningScreen } from './src/screens/Chain';
 import { DetailScreen, DoneScreen } from './src/screens/Event';
@@ -31,6 +31,7 @@ function Router() {
     case 'ttDone': return <TimetableDoneScreen />;
     case 'ttShot': return <TimetableShotScreen />;
     case 'ttError': return <TimetableErrorScreen />;
+    case 'risks': return <RiskListScreen key={r.ym} tab={r.tab} ym={r.ym} />;
     case 'classEdit': return <TimetableEditScreen key={r.id} eventId={r.id} />;
     case 'myday': return <MyDayScreen />;
     case 'ttEdit': return <TimetableEditScreen key={String(r.idx)} idx={r.idx} />;

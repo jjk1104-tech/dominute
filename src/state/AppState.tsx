@@ -11,7 +11,7 @@ export type CalMode = 'day' | 'week' | 'month' | 'year';
 export type Route =
   | { name: 'splash' }
   | { name: 'onboarding' }
-  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttError' } | { name: 'classEdit'; id: string } | { name: 'myday'; from?: string } | { name: 'ttEdit'; idx?: number }
+  | { name: 'ttImport' } | { name: 'ttPaste' } | { name: 'ttScan' } | { name: 'ttResult' } | { name: 'ttDone' } | { name: 'ttShot' } | { name: 'ttError' } | { name: 'risks'; tab: 'danger' | 'all' | 'tight'; ym: string } | { name: 'classEdit'; id: string } | { name: 'myday'; from?: string } | { name: 'ttEdit'; idx?: number }
   | { name: 'calendar' } | { name: 'today' } | { name: 'goals' } | { name: 'settings' }
   | { name: 'setting'; key: string }
   | { name: 'day'; date: string }
